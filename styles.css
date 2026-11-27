@@ -3006,3 +3006,12 @@ dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto
   .marketplace-dialog{padding:22px 16px}
 }
 @media(max-width:380px){.marketplace-grid{grid-template-columns:1fr}.marketplace-card-image{height:190px}.marketplace-form-row{grid-template-columns:1fr}}
+
+/* Stickers personalizados: colección local y botón para guardar */
+.saved-sticker-option { padding:5px; }
+.saved-sticker-option img { width:100%; height:100%; object-fit:contain; }
+.message-custom-sticker { display:flex; flex-direction:column; align-items:flex-start; gap:7px; }
+.message-sticker-image { display:block; width:min(100%,220px); max-height:220px; object-fit:contain; }
+.save-sticker-button { border:1px solid var(--border); border-radius:18px; padding:6px 11px; color:var(--cyan); background:#111c2e; font-size:12px; }
+.save-sticker-button.is-saved { color:#8ce6a3; border-color:#397c53; }
+#my-stickers-panel .muted { margin:10px 0; font-size:12px; line-height:1.5; }
