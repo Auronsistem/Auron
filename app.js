@@ -5286,6 +5286,17 @@ function currentChatTarget() {
   return null;
 }
 
+function normalizeChatMediaFile(file) {
+  if (!file) return null;
+  const extension = String(file.name || "").split(".").pop().toLowerCase();
+  const byExtension = { gif:"image/gif", webp:"image/webp", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg" };
+  const type = CHAT_MEDIA_TYPES.has(file.type) ? file.type : (byExtension[extension] || "");
+  if (!type) return null;
+  if (file.type === type) return file;
+  return new File([file], file.name || ("splash-media." + (CHAT_MEDIA_TYPES.get(type) || "jpg")), { type, lastModified:file.lastModified || Date.now() });
+}
+
+
 function setMessagePickerTab(tab) {
   const panels = {
     emoji: $("#emoji-picker-panel"),
@@ -5350,8 +5361,9 @@ async function uploadAndSendChatMedia(file) {
     showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true);
     return;
   }
+  file = normalizeChatMediaFile(file);
   if (!file || !CHAT_MEDIA_TYPES.has(file.type)) {
-    showMessage($("#message-status"), "El archivo debe ser GIF, WEBP, PNG o JPG.", true);
+    showMessage($("#message-status"), "Elige un GIF, WEBP, PNG o JPG desde tus archivos.");
     return;
   }
   if (file.size > CHAT_MEDIA_MAX_BYTES) {
@@ -5464,8 +5476,9 @@ async function loadSavedStickerGrid() {
 async function uploadAndSendStickerFile(file) {
   const target = currentChatTarget();
   if (!target) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
+  file = normalizeChatMediaFile(file);
   const allowed = new Set(["image/webp", "image/png", "image/jpeg", "image/gif"]);
-  if (!file || !allowed.has(file.type)) { showMessage($("#message-status"), "El sticker debe ser WEBP, PNG, JPG o GIF.", true); return; }
+  if (!file || !allowed.has(file.type)) { showMessage($("#message-status"), "Elige una imagen, WEBP o GIF para usarla como sticker.", true); return; }
   if (!file.size || file.size > CHAT_MEDIA_MAX_BYTES) { showMessage($("#message-status"), "El sticker debe pesar entre 1 byte y 5 MB.", true); return; }
   const extension = ({ "image/webp":"webp", "image/png":"png", "image/jpeg":"jpg", "image/gif":"gif" })[file.type];
   const folder = target.type === "group" ? "groups" : "private";
@@ -5759,6 +5772,24 @@ voiceRecordButton?.addEventListener("click", event => {
 
 function initializeMessagePickers() {
   const picker = $("#message-picker");
+  $("#quick-send-gif")?.addEventListener("click", () => {
+    if (!currentChatTarget()) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
+    $("#quick-gif-input")?.click();
+  });
+  $("#quick-gif-input")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) await uploadAndSendChatMedia(file);
+  });
+  $("#quick-send-sticker")?.addEventListener("click", () => {
+    if (!currentChatTarget()) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
+    $("#quick-sticker-input")?.click();
+  });
+  $("#quick-sticker-input")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) await uploadAndSendStickerFile(file);
+  });
   const stickerGrid = $("#sticker-grid");
   if (stickerGrid && !stickerGrid.childElementCount) {
     for (const sticker of AUREON_STICKERS) {
