@@ -5287,18 +5287,19 @@ function currentChatTarget() {
 }
 
 function setMessagePickerTab(tab) {
-  const picker = $("#message-picker");
-  const emojiPanel = $("#emoji-picker-panel");
-  const gifPanel = $("#gif-picker-panel");
-  if (!picker || !emojiPanel || !gifPanel) return;
-  const showEmoji = tab !== "gif";
-  emojiPanel.hidden = !showEmoji;
-  gifPanel.hidden = showEmoji;
-  for (const button of picker.querySelectorAll("[data-message-tab]")) {
-    const active = button.dataset.messageTab === (showEmoji ? "emoji" : "gif");
+  const panels = {
+    emoji: $("#emoji-picker-panel"),
+    sticker: $("#my-stickers-panel"),
+    gif: $("#gif-picker-panel")
+  };
+  if (!$("#message-picker") || !panels[tab]) return;
+  for (const [name, panel] of Object.entries(panels)) if (panel) panel.hidden = name !== tab;
+  for (const button of $("#message-picker").querySelectorAll("[data-message-tab]")) {
+    const active = button.dataset.messageTab === tab;
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", String(active));
   }
+  if (tab === "sticker") loadSavedStickerGrid().catch(error => console.warn("No se pudieron cargar tus stickers:", error));
 }
 
 async function sendChatBody(body, target = currentChatTarget()) {
@@ -5391,6 +5392,89 @@ async function uploadAndSendChatMedia(file) {
   }
 }
 
+const STICKER_FILE_PREFIX = "AUREON_STICKER_FILE:";
+const STICKER_DB_NAME = "splash-sticker-library";
+const STICKER_DB_STORE = "stickers";
+
+function openStickerLibrary() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(STICKER_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STICKER_DB_STORE)) db.createObjectStore(STICKER_DB_STORE, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("No se pudo abrir tu colección de stickers."));
+  });
+}
+async function saveStickerToLibrary(blob, title = "Sticker de SPLASH") {
+  const db = await openStickerLibrary();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STICKER_DB_STORE, "readwrite");
+    tx.objectStore(STICKER_DB_STORE).put({ id: crypto.randomUUID(), title, blob, createdAt: new Date().toISOString() });
+    tx.oncomplete = () => { db.close(); resolve(true); };
+    tx.onerror = () => { db.close(); reject(tx.error || new Error("No se pudo guardar el sticker.")); };
+  });
+}
+async function readStickerLibrary() {
+  const db = await openStickerLibrary();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STICKER_DB_STORE, "readonly").objectStore(STICKER_DB_STORE).getAll();
+    request.onsuccess = () => { db.close(); resolve((request.result || []).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)))); };
+    request.onerror = () => { db.close(); reject(request.error || new Error("No se pudo leer tu colección.")); };
+  });
+}
+async function loadSavedStickerGrid() {
+  const grid = $("#saved-sticker-grid");
+  if (!grid) return;
+  grid.replaceChildren();
+  const items = await readStickerLibrary();
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Todavía no has guardado stickers. Puedes crear uno desde tu galería o guardar uno que te envíen.";
+    grid.append(empty);
+    return;
+  }
+  for (const item of items) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sticker-option saved-sticker-option";
+    button.title = "Enviar " + item.title;
+    const image = document.createElement("img");
+    image.src = URL.createObjectURL(item.blob);
+    image.alt = item.title;
+    button.append(image);
+    button.addEventListener("click", async () => {
+      const file = new File([item.blob], "splash-sticker-" + item.id + ".webp", { type: item.blob.type || "image/webp" });
+      await uploadAndSendStickerFile(file);
+      if ($("#message-picker")) $("#message-picker").hidden = true;
+    });
+    grid.append(button);
+  }
+}
+async function uploadAndSendStickerFile(file) {
+  const target = currentChatTarget();
+  if (!target) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
+  const allowed = new Set(["image/webp", "image/png", "image/jpeg", "image/gif"]);
+  if (!file || !allowed.has(file.type)) { showMessage($("#message-status"), "El sticker debe ser WEBP, PNG, JPG o GIF.", true); return; }
+  if (!file.size || file.size > CHAT_MEDIA_MAX_BYTES) { showMessage($("#message-status"), "El sticker debe pesar entre 1 byte y 5 MB.", true); return; }
+  const extension = ({ "image/webp":"webp", "image/png":"png", "image/jpeg":"jpg", "image/gif":"gif" })[file.type];
+  const folder = target.type === "group" ? "groups" : "private";
+  const path = folder + "/" + target.id + "/" + currentUser.id + "/" + crypto.randomUUID() + "." + extension;
+  showMessage($("#message-status"), "Subiendo sticker...");
+  try {
+    const { error } = await supabase.storage.from(CHAT_MEDIA_BUCKET).upload(path, file, { cacheControl:"3600", contentType:file.type, upsert:false });
+    if (error) throw error;
+    const sent = await sendChatBody(STICKER_FILE_PREFIX + path, target);
+    if (!sent) await supabase.storage.from(CHAT_MEDIA_BUCKET).remove([path]);
+    else showMessage($("#message-status"), "Sticker enviado.");
+  } catch (error) {
+    console.error("No se pudo enviar el sticker:", error);
+    showMessage($("#message-status"), error?.message || "No se pudo enviar el sticker.", true);
+  }
+}
+
 async function buildMessageBody(container, rawBody) {
   const stickerPrefix = "AUREON_STICKER:";
   const gifPrefix = "AUREON_GIF:";
@@ -5426,6 +5510,41 @@ async function buildMessageBody(container, rawBody) {
       container.setAttribute("aria-label", "Sticker " + emoji);
       return;
     }
+  }
+
+  if (rawBody?.startsWith(STICKER_FILE_PREFIX)) {
+    const path = rawBody.slice(STICKER_FILE_PREFIX.length);
+    const safePath = /^(private|groups)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(gif|webp|png|jpg)$/.test(path);
+    if (!safePath) { container.textContent = "Sticker no válido."; return; }
+    const { data, error } = await supabase.storage.from(CHAT_MEDIA_BUCKET).createSignedUrl(path, 60 * 60 * 24 * 7);
+    if (error || !data?.signedUrl) { container.textContent = "No se pudo cargar este sticker."; return; }
+    container.classList.add("message-custom-sticker");
+    const image = document.createElement("img");
+    image.src = data.signedUrl;
+    image.alt = "Sticker";
+    image.loading = "lazy";
+    image.className = "message-sticker-image";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "save-sticker-button";
+    save.textContent = "＋ Guardar sticker";
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        const response = await fetch(data.signedUrl);
+        if (!response.ok) throw new Error("No se pudo descargar el sticker.");
+        const blob = await response.blob();
+        await saveStickerToLibrary(blob, "Sticker guardado");
+        save.textContent = "✓ Guardado";
+        save.classList.add("is-saved");
+      } catch (error) {
+        console.error("No se pudo guardar el sticker:", error);
+        save.disabled = false;
+        save.textContent = "Reintentar guardar";
+      }
+    });
+    container.append(image, save);
+    return;
   }
 
   if (rawBody?.startsWith(mediaPrefix)) {
@@ -5644,6 +5763,16 @@ function initializeMessagePickers() {
   for (const button of picker?.querySelectorAll("[data-message-tab]") || []) {
     button.addEventListener("click", () => setMessagePickerTab(button.dataset.messageTab));
   }
+
+  $("#choose-sticker-file")?.addEventListener("click", () => {
+    if (!currentChatTarget()) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
+    $("#sticker-file-input")?.click();
+  });
+  $("#sticker-file-input")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (file) await uploadAndSendStickerFile(file);
+    event.target.value = "";
+  });
 
   $("#choose-gif-file")?.addEventListener("click", () => {
     if (!currentChatTarget()) {
@@ -6391,7 +6520,8 @@ async function handleIncomingMessageEvent(kind, row) {
   }
 
   const rawBody = String(row.body || "Te enviaron un mensaje");
-  const preview = rawBody.startsWith("AUREON_MEDIA_FILE:") ? "Te enviaron una imagen o GIF."
+  const preview = rawBody.startsWith("AUREON_STICKER_FILE:") ? "Te enviaron un sticker."
+    : rawBody.startsWith("AUREON_MEDIA_FILE:") ? "Te enviaron una imagen o GIF."
     : rawBody.startsWith("AUREON_GIF:") ? "Te enviaron un GIF."
     : rawBody.startsWith("AUREON_STICKER:") ? "Te enviaron un sticker."
     : rawBody.slice(0, 110);
