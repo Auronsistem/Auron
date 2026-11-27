@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./icons/aureon.svg?v=3">
   <title>SPLASH</title>
   <meta name="description" content="SPLASH: descubre vídeos recientes, Shorts, creadores, mensajes y llamadas.">
-  <link rel="stylesheet" href="styles.css?v=58">
+  <link rel="stylesheet" href="styles.css?v=59">
   <link rel="icon" href="./icons/aureon.svg?v=3">
 </head>
 <body>
@@ -286,11 +286,19 @@
             <section id="message-picker" class="message-picker message-picker-unified" hidden>
               <div class="message-picker-tabs" role="tablist" aria-label="Tipo de contenido">
                 <button class="message-picker-tab active" type="button" data-message-tab="emoji" role="tab" aria-selected="true">😀 Emojis</button>
+                <button class="message-picker-tab" type="button" data-message-tab="sticker" role="tab" aria-selected="false">🗂 Stickers</button>
                 <button class="message-picker-tab" type="button" data-message-tab="gif" role="tab" aria-selected="false">GIF</button>
               </div>
               <div id="emoji-picker-panel" class="message-picker-panel">
                 <p class="eyebrow">STICKERS Y REACCIONES</p>
                 <div id="sticker-grid" class="sticker-grid"></div>
+              </div>
+              <div id="my-stickers-panel" class="message-picker-panel" hidden>
+                <p class="eyebrow">TUS STICKERS</p>
+                <button id="choose-sticker-file" class="button button-outline" type="button">＋ Crear sticker desde mi galería</button>
+                <input id="sticker-file-input" type="file" accept="image/webp,image/png,image/jpeg,image/gif" hidden>
+                <p class="muted">Elige una imagen o sticker guardado en tu teléfono. También puedes importar aquí un archivo de sticker que hayas compartido desde WhatsApp.</p>
+                <div id="saved-sticker-grid" class="sticker-grid"></div>
               </div>
               <div id="gif-picker-panel" class="message-picker-panel" hidden>
                 <p class="eyebrow">ENVIAR GIF O STICKER</p>
