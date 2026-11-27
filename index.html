@@ -312,6 +312,12 @@
             <form id="message-form" class="message-form">
               <label class="sr-only" for="message-input">Escribe un mensaje</label>
               <textarea id="message-input" maxlength="4000" rows="2" placeholder="Escribe un mensaje..."></textarea>
+              <div class="message-quick-media" aria-label="Enviar GIF o sticker">
+                <button id="quick-send-gif" class="button button-outline" type="button" aria-label="Elegir GIF">GIF</button>
+                <button id="quick-send-sticker" class="button button-outline" type="button" aria-label="Elegir sticker">☺ Sticker</button>
+                <input id="quick-gif-input" type="file" accept="image/*,.gif,.webp" hidden>
+                <input id="quick-sticker-input" type="file" accept="image/*,.gif,.webp" hidden>
+              </div>
               <button id="record-voice-message" class="button button-outline voice-record-button" type="button" aria-label="Grabar mensaje de voz" title="En computadora: clic para grabar y clic para enviar; en celular: mantén pulsado para grabar y suelta para enviar" aria-pressed="false">🎙</button>
               <button class="button" type="submit">Enviar</button>
             </form>
@@ -838,6 +844,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=128"></script>
+  <script type="module" src="app.js?v=129"></script>
 </body>
 </html>
