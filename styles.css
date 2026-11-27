@@ -3015,3 +3015,16 @@ dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto
 .save-sticker-button { border:1px solid var(--border); border-radius:18px; padding:6px 11px; color:var(--cyan); background:#111c2e; font-size:12px; }
 .save-sticker-button.is-saved { color:#8ce6a3; border-color:#397c53; }
 #my-stickers-panel .muted { margin:10px 0; font-size:12px; line-height:1.5; }
+
+/* Accesos rápidos de GIF y stickers: siempre visibles junto al cuadro de mensaje */
+.message-quick-media { display:flex; align-items:center; gap:5px; flex:0 0 auto; }
+.message-quick-media .button { min-height:42px; padding:8px 10px; white-space:nowrap; }
+.message-form { flex-wrap:wrap; }
+.message-form textarea { min-width:0; flex:1 1 180px; }
+@media(max-width:520px) {
+  .message-form { gap:6px; align-items:stretch; }
+  .message-form textarea { flex-basis:100%; }
+  .message-quick-media { order:2; }
+  .message-form .voice-record-button { order:3; }
+  .message-form button[type="submit"] { order:4; flex:1 1 auto; }
+}
