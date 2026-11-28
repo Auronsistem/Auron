@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "BANANO ESTUDIO",
-  "short_name": "BANANO",
+  "short_name": "BANANO ESTUDIO",
   "description": "BANANO ESTUDIO",
   "lang": "es",
   "start_url": "./",
@@ -12,7 +12,7 @@
   "theme_color": "#090d18",
   "icons": [
     {
-      "src": "./icons/banano-estudio.svg?v=1",
+      "src": "./icons/banano-estudio.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
