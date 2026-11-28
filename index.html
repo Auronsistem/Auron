@@ -307,6 +307,7 @@
                 <button id="choose-sticker-file" class="button button-outline" type="button">＋ Crear sticker desde mi galería</button>
                 <input id="sticker-file-input" type="file" accept="image/webp,image/png,image/jpeg,image/gif" hidden>
                 <p class="muted">Elige una imagen o sticker guardado en tu teléfono. También puedes importar aquí un archivo de sticker que hayas compartido desde WhatsApp.</p>
+                <p class="sticker-keyboard-help">¿El teclado dice «esta app no admite calcomanías»? Es una limitación de Gboard en páginas web. Usa este selector de SPLASH para enviar stickers; también puedes elegir archivos compartidos desde WhatsApp.</p>
                 <div id="saved-sticker-grid" class="sticker-grid"></div>
               </div>
               <div id="gif-picker-panel" class="message-picker-panel" hidden>
@@ -315,7 +316,8 @@
                 <input id="gif-file-input" type="file" accept="image/gif,image/webp,image/png,image/jpeg" hidden>
                 <div id="gif-paste-zone" class="gif-paste-zone" contenteditable="true" role="textbox" aria-label="Pegar un GIF aquí" data-placeholder="También puedes pegar aquí un GIF copiado."></div>
                 <p class="muted">En Windows, enfoca esta zona y pulsa Win + .; elige un GIF si aparece en tu panel. En celular, selecciona un GIF guardado o usa el teclado si permite pegarlo.</p>
-                <p class="muted">Se admiten GIF, WEBP, PNG y JPG de hasta 5 MB.</p>
+                <p class="muted">Se admiten GIF animados, WEBP, PNG y JPG de hasta 5 MB.</p>
+                <p class="sticker-keyboard-help">Los GIF del teclado Gboard no se insertan directamente en una página web. Elige aquí un archivo GIF de tu teléfono para enviarlo animado.</p>
               </div>
             </section>
             <form id="message-form" class="message-form">
@@ -867,6 +869,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=129"></script>
+  <script type="module" src="app.js?v=130"></script>
 </body>
 </html>
