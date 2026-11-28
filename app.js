@@ -4215,10 +4215,12 @@ async function loadMorePeerTubeShorts() {
   if (loadMore) { loadMore.disabled = true; loadMore.textContent = "Cargando Shorts…"; }
   if (status) status.textContent = peerTubeShortsQueue.length ? "Buscando más clips…" : "Buscando videos cortos…";
 
+  // Consultas amplias: el índice federado tiene pocos resultados para búsquedas
+  // demasiado específicas como "Roblox shorts". El filtro de duración sigue limitando
+  // el feed a clips de hasta 3 minutos y excluye contenido en directo/NSFW.
   const categories = [
-    "Roblox shorts", "Clash Royale shorts", "gaming español",
-    "memes cortos", "edits gaming", "videojuegos clips",
-    "humor español", "clips virales"
+    "short videos", "gaming clips", "Roblox", "Minecraft",
+    "humor", "música", "fútbol", "tenis"
   ];
   try {
     const offset = peerTubeShortOffset;
