@@ -5292,9 +5292,11 @@ function normalizeChatMediaFile(file) {
   if (!file) return null;
   const extension = String(file.name || "").split(".").pop().toLowerCase();
   const byExtension = { gif:"image/gif", webp:"image/webp", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg" };
-  const type = CHAT_MEDIA_TYPES.has(file.type) ? file.type : (byExtension[extension] || "");
+  const mime = String(file.type || "").toLowerCase();
+  const mimeAliases = { "image/x-gif":"image/gif", "image/jpg":"image/jpeg", "image/pjpeg":"image/jpeg" };
+  const type = CHAT_MEDIA_TYPES.has(mime) ? mime : (mimeAliases[mime] || byExtension[extension] || "");
   if (!type) return null;
-  if (file.type === type) return file;
+  if (file.type === type && file.name) return file;
   return new File([file], file.name || ("splash-media." + (CHAT_MEDIA_TYPES.get(type) || "jpg")), { type, lastModified:file.lastModified || Date.now() });
 }
 
@@ -5847,25 +5849,34 @@ function initializeMessagePickers() {
     if (file) await uploadAndSendChatMedia(file);
   });
 
-  document.addEventListener("paste", async event => {
+  async function handleKeyboardMediaInsert(event) {
     const targetElement = event.target;
     if (!(targetElement instanceof HTMLElement) ||
-        !targetElement.closest("#message-input, #gif-paste-zone")) return;
+        !targetElement.closest("#message-input, #gif-paste-zone")) return false;
 
-    const clipboardItems = Array.from(event.clipboardData?.items || []);
-    const imageItem = clipboardItems.find(item =>
-      item.kind === "file" && CHAT_MEDIA_TYPES.has(item.type)
-    );
-    if (imageItem) {
-      const file = imageItem.getAsFile();
-      if (file) {
-        event.preventDefault();
-        await uploadAndSendChatMedia(file);
-        return;
+    const transfer = event.clipboardData || event.dataTransfer || null;
+    const files = Array.from(transfer?.files || []);
+    const items = Array.from(transfer?.items || []);
+    let mediaFile = files.map(normalizeChatMediaFile).find(file => file && CHAT_MEDIA_TYPES.has(file.type));
+
+    if (!mediaFile) {
+      for (const item of items) {
+        if (item.kind !== "file" || (!String(item.type || "").startsWith("image/") && !CHAT_MEDIA_TYPES.has(item.type))) continue;
+        const candidate = normalizeChatMediaFile(item.getAsFile());
+        if (candidate && CHAT_MEDIA_TYPES.has(candidate.type)) {
+          mediaFile = candidate;
+          break;
+        }
       }
     }
 
-    const html = event.clipboardData?.getData("text/html") || "";
+    if (mediaFile) {
+      event.preventDefault();
+      await uploadAndSendChatMedia(mediaFile);
+      return true;
+    }
+
+    const html = transfer?.getData("text/html") || "";
     if (html) {
       const parsed = new DOMParser().parseFromString(html, "text/html");
       const source = parsed.querySelector("img")?.getAttribute("src") || "";
@@ -5876,11 +5887,11 @@ function initializeMessagePickers() {
         if (target) await sendChatBody("AUREON_GIF:" + url, target);
         const zone = $("#gif-paste-zone");
         if (zone) zone.textContent = "";
-        return;
+        return true;
       }
     }
 
-    const plainText = event.clipboardData?.getData("text/plain")?.trim() || "";
+    const plainText = transfer?.getData("text/plain")?.trim() || "";
     const directUrl = isAllowedGifUrl(plainText);
     if (directUrl) {
       event.preventDefault();
@@ -5888,8 +5899,24 @@ function initializeMessagePickers() {
       if (target) await sendChatBody("AUREON_GIF:" + directUrl, target);
       const zone = $("#gif-paste-zone");
       if (zone) zone.textContent = "";
+      return true;
     }
-  });
+    return false;
+  }
+
+  // Gboard y otros teclados Android pueden exponer el GIF como archivo pegado.
+  // Escuchamos tanto paste como beforeinput para los distintos comportamientos del navegador.
+  document.addEventListener("paste", event => {
+    void handleKeyboardMediaInsert(event);
+  }, true);
+  document.addEventListener("beforeinput", event => {
+    if (event.inputType === "insertFromPaste" || event.inputType === "insertFromDrop") {
+      void handleKeyboardMediaInsert(event);
+    }
+  }, true);
+  document.addEventListener("drop", event => {
+    void handleKeyboardMediaInsert(event);
+  }, true);
 
   $("#gif-paste-zone")?.addEventListener("keydown", event => {
     if (event.key === "Enter") {
