@@ -12,10 +12,10 @@
   "theme_color": "#090d18",
   "icons": [
     {
-      "src": "./icons/aureon.svg?v=3",
+      "src": "./icons/banano-estudio.svg?v=1",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
