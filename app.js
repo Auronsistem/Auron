@@ -5773,8 +5773,9 @@ voiceRecordButton?.addEventListener("click", event => {
 function initializeMessagePickers() {
   const picker = $("#message-picker");
   $("#quick-send-gif")?.addEventListener("click", () => {
-    if (!currentChatTarget()) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
-    $("#quick-gif-input")?.click();
+    if (!currentChatTarget() || !picker) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
+    picker.hidden = false;
+    setMessagePickerTab("gif");
   });
   $("#quick-gif-input")?.addEventListener("change", async event => {
     const file = event.target.files?.[0];
@@ -5782,8 +5783,9 @@ function initializeMessagePickers() {
     if (file) await uploadAndSendChatMedia(file);
   });
   $("#quick-send-sticker")?.addEventListener("click", () => {
-    if (!currentChatTarget()) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
-    $("#quick-sticker-input")?.click();
+    if (!currentChatTarget() || !picker) { showMessage($("#message-status"), "Abre primero una conversación o un grupo.", true); return; }
+    picker.hidden = false;
+    setMessagePickerTab("sticker");
   });
   $("#quick-sticker-input")?.addEventListener("change", async event => {
     const file = event.target.files?.[0];
