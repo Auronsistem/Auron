@@ -9,10 +9,19 @@
   <link rel="apple-touch-icon" href="./icons/aureon.svg?v=3">
   <title>SPLASH</title>
   <meta name="description" content="SPLASH: descubre vídeos recientes, Shorts, creadores, mensajes y llamadas.">
-  <link rel="stylesheet" href="styles.css?v=59">
+  <link rel="stylesheet" href="styles.css?v=60">
   <link rel="icon" href="./icons/aureon.svg?v=3">
 </head>
 <body>
+  <div id="banano-loader" class="banano-loader" role="status" aria-label="Cargando Banano Estudio">
+    <div class="banano-light-field" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="banano-loader-content">
+      <div class="banano-loader-fruit" aria-hidden="true">🍌</div>
+      <p class="banano-loader-title">BANANO <span>ESTUDIO</span></p>
+      <p class="banano-loader-subtitle">Preparando tu experiencia</p>
+      <div class="banano-progress" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
 
   <!-- CABECERA -->
   <header class="topbar">
@@ -836,6 +845,20 @@
   </dialog>
 
   <script>
+    (() => {
+      const startedAt = Date.now();
+      const hideBananoLoader = () => {
+        const loader = document.getElementById("banano-loader");
+        if (!loader) return;
+        const remaining = Math.max(0, 1900 - (Date.now() - startedAt));
+        window.setTimeout(() => {
+          loader.classList.add("banano-loader-hidden");
+          window.setTimeout(() => loader.remove(), 650);
+        }, remaining);
+      };
+      if (document.readyState === "complete") hideBananoLoader();
+      else window.addEventListener("load", hideBananoLoader, { once: true });
+    })();
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./service-worker.js", { scope: "./", updateViaCache: "none" })
