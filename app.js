@@ -17,6 +17,60 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (selector) => document.querySelector(selector);
 
 let currentUser = null;
+
+let dashboardPresenceTimer = null;
+let dashboardPresenceSessionId = null;
+let dashboardPresenceUserId = null;
+function getSplashPresenceSessionId(userId) {
+  try {
+    const key = "splash-presence-session:" + userId;
+    let id = sessionStorage.getItem(key);
+    if (!id) { id = crypto.randomUUID(); sessionStorage.setItem(key, id); }
+    return id;
+  } catch (_) { return crypto.randomUUID(); }
+}
+async function sendSplashDashboardPresence() {
+  const user = currentUser;
+  if (!user || !dashboardPresenceSessionId) return;
+  const displayName = currentProfile?.display_name || currentProfile?.username ||
+    user.user_metadata?.display_name || user.user_metadata?.username || "Usuario";
+  const { error } = await supabase.from("app_presence").upsert({
+    app_id: "splash",
+    session_id: dashboardPresenceSessionId,
+    user_id: user.id,
+    display_name: String(displayName).slice(0, 80),
+    last_seen: new Date().toISOString()
+  }, { onConflict: "app_id,session_id" });
+  if (error) console.warn("SPLASH: no se pudo actualizar la presencia:", error.message);
+}
+function startSplashDashboardPresence() {
+  if (!currentUser) return;
+  dashboardPresenceUserId = currentUser.id;
+  dashboardPresenceSessionId = getSplashPresenceSessionId(currentUser.id);
+  if (dashboardPresenceTimer) clearInterval(dashboardPresenceTimer);
+  void sendSplashDashboardPresence();
+  dashboardPresenceTimer = window.setInterval(() => void sendSplashDashboardPresence(), 30000);
+}
+async function stopSplashDashboardPresence() {
+  if (dashboardPresenceTimer) window.clearInterval(dashboardPresenceTimer);
+  dashboardPresenceTimer = null;
+  const userId = dashboardPresenceUserId;
+  const sessionId = dashboardPresenceSessionId;
+  if (userId && sessionId) {
+    const { error } = await supabase.from("app_presence").delete()
+      .eq("app_id", "splash").eq("session_id", sessionId).eq("user_id", userId);
+    if (error) console.warn("SPLASH: no se pudo cerrar la presencia:", error.message);
+  }
+  dashboardPresenceUserId = null;
+  dashboardPresenceSessionId = null;
+  if (userId) {
+    try { sessionStorage.removeItem("splash-presence-session:" + userId); } catch (_) {}
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && currentUser) void sendSplashDashboardPresence();
+});
+
 let parentalStatus = { supervised: false, maturity_level: 3 };
 let parentalSettingsRestricted = false;
 let parentalMinuteTimer = null;
@@ -832,7 +886,7 @@ authForm?.addEventListener("submit", async (event) => {
 });
 
 async function logout() {
-  stopPlayer(); const {error}=await supabase.auth.signOut();
+  stopPlayer(); await stopSplashDashboardPresence(); const {error}=await supabase.auth.signOut();
   if(error) alert("No se pudo cerrar sesión: "+error.message);
 }
 function updateHeader() {
@@ -1511,6 +1565,7 @@ async function updateSession(session) {
     await loadGuardianChildren();
   }
   await loadCurrentProfile();
+  if (currentUser) startSplashDashboardPresence(); else void stopSplashDashboardPresence();
   try { await initializeMarketplaceForSession(); } catch (error) { console.warn("Mercado: no se pudo inicializar:", error); }
   applyTheme(readThemePreference());
   if (currentUser) startPresence(); else stopPresence();
