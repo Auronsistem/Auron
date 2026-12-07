@@ -206,6 +206,13 @@ $("#refresh-settings-requests")?.addEventListener("click", async () => {
   finally { if (button) { button.disabled = false; button.textContent = "↻ Actualizar"; } }
 });
 
+$("#admin-user-directory-refresh")?.addEventListener("click", async () => {
+  const button = $("#admin-user-directory-refresh");
+  if (button) button.disabled = true;
+  try { await loadAdminUserDirectory(); }
+  finally { if (button) button.disabled = false; }
+});
+
 function closeSettings() {
   setSettingsVisibility(false);
   if (adminDirectoryTimer) window.clearInterval(adminDirectoryTimer);
