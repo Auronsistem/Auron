@@ -413,6 +413,12 @@
           </div>
           <div class="content-panel profile-settings-panel" id="profile-settings-panel">
         <p class="eyebrow">TU CUENTA</p><h3>👤 Perfil y apodo</h3>
+        <h4>Nombre de usuario</h4>
+        <label for="profile-username">Tu nombre de usuario público</label>
+        <input id="profile-username" type="text" maxlength="24" minlength="3" autocomplete="username" placeholder="Ej. facupro_23">
+        <p class="muted">Entre 3 y 24 caracteres: letras, números o guion bajo. Debe ser único.</p>
+        <button id="save-profile-username" class="button" type="button">Guardar nombre de usuario</button>
+        <p id="profile-username-status" class="notice" aria-live="polite"></p>
         <label for="profile-nickname">Apodo que verán tus contactos</label>
         <input id="profile-nickname" type="text" maxlength="32" autocomplete="nickname" placeholder="Escribe el nombre que quieras">
         <p class="muted">Se mostrará en tus chats y llamadas personales y grupales. Si lo dejas vacío, se usará el nombre de tu cuenta.</p>
@@ -449,6 +455,16 @@
       </div>
         </div>
       </details>
+      <section class="content-panel admin-user-directory" id="admin-user-directory-panel" hidden>
+        <div class="admin-user-directory-head">
+          <div><p class="eyebrow">SOLO ADMINISTRACIÓN</p><h3>👥 Usuarios registrados</h3>
+            <p class="muted">Consulta los nombres de usuario y las fechas de actualización de las cuentas.</p></div>
+          <button id="admin-user-directory-refresh" class="button button-outline" type="button">↻ Actualizar</button>
+        </div>
+        <p id="admin-user-directory-summary" class="notice" aria-live="polite"></p>
+        <div id="admin-user-directory-list" class="admin-user-directory-list"><p class="muted">Cargando usuarios…</p></div>
+        <p class="muted admin-user-directory-note">Por seguridad, las contraseñas nunca se muestran ni se guardan en este directorio. Solo se registra la fecha de su último cambio.</p>
+      </section>
       <div class="content-panel" id="settings-session-panel">
         <p class="eyebrow">TU CUENTA</p>
         <h3>🚪 Sesión</h3>
