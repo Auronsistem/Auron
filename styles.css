@@ -3059,3 +3059,22 @@ dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto
 .message-quick-media .button:focus-visible,.message-picker-tab:focus-visible {
   outline:2px solid var(--accent,#32d3e7); outline-offset:3px;
 }
+
+
+/* SPLASH: directorio de usuarios para administración */
+.admin-user-directory { margin-top:18px; }
+.admin-user-directory-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.admin-user-directory-head h3 { margin:0 0 6px; }
+.admin-user-directory-head .muted { margin:0; max-width:620px; }
+.admin-user-directory-list { display:grid; gap:10px; margin-top:14px; }
+.admin-user-card { padding:14px 16px; border:1px solid var(--border-color,rgba(130,150,180,.22)); border-radius:14px; background:rgba(120,140,170,.06); min-width:0; }
+.admin-user-card strong { display:block; overflow-wrap:anywhere; }
+.admin-user-handle { margin:4px 0; color:var(--accent,#20d9ed); overflow-wrap:anywhere; }
+.admin-user-dates { margin:0; color:var(--muted,#9ba8bb); font-size:.88rem; line-height:1.55; overflow-wrap:anywhere; }
+.admin-user-directory-note { margin-top:14px; font-size:.88rem; line-height:1.55; }
+.password-visibility-toggle { min-width:82px; }
+@media(max-width:600px) {
+  .admin-user-directory-head { align-items:stretch; }
+  .admin-user-directory-head .button { width:100%; }
+  .admin-user-card { padding:12px; }
+}
