@@ -17,6 +17,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (selector) => document.querySelector(selector);
 
 let currentUser = null;
+let adminDirectoryTimer = null;
 
 let dashboardPresenceTimer = null;
 let dashboardPresenceSessionId = null;
@@ -159,6 +160,16 @@ function openSettings() {
   // Mostrar Configuración inmediatamente: ninguna consulta de red debe bloquear la pantalla.
   setSettingsVisibility(true);
   showSection("configuracion");
+  if (isSplashAdmin()) {
+    void loadAdminUserDirectory();
+    if (adminDirectoryTimer) window.clearInterval(adminDirectoryTimer);
+    adminDirectoryTimer = window.setInterval(() => {
+      if (document.body.classList.contains("settings-open") && isSplashAdmin()) void loadAdminUserDirectory();
+    }, 30000);
+  } else {
+    const adminPanel = $("#admin-user-directory-panel");
+    if (adminPanel) adminPanel.hidden = true;
+  }
   section.scrollIntoView({ behavior: "smooth", block: "start" });
 
   // Actualizar permisos y contenido en segundo plano, sin bloquear la navegación.
@@ -197,6 +208,8 @@ $("#refresh-settings-requests")?.addEventListener("click", async () => {
 
 function closeSettings() {
   setSettingsVisibility(false);
+  if (adminDirectoryTimer) window.clearInterval(adminDirectoryTimer);
+  adminDirectoryTimer = null;
   showSection("inicio");
 }
 
@@ -462,9 +475,12 @@ function updateAuthForm() {
       placeholder="tu@correo.com" required>
 
     <label for="password">Contraseña</label>
-    <input id="password" name="password" type="password" minlength="8"
-      autocomplete="${authMode === "login" ? "current-password" : "new-password"}"
-      placeholder="Mínimo 8 caracteres" required>
+    <div class="password-field-row">
+      <input id="password" name="password" type="password" minlength="8"
+        autocomplete="${authMode === "login" ? "current-password" : "new-password"}"
+        placeholder="Mínimo 8 caracteres" required>
+      <button class="button button-outline password-visibility-toggle" type="button" data-password-toggle="password" aria-pressed="false">Mostrar</button>
+    </div>
 
     <button class="button full auth-submit" type="submit">Entrar</button>
 
@@ -514,6 +530,19 @@ toggleAuth?.addEventListener("click", () => {
   updateAuthForm();
 });
 
+function createPasswordVisibilityRow(input) {
+  const row = document.createElement("div");
+  row.className = "password-field-row";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "button button-outline password-visibility-toggle";
+  toggle.dataset.passwordToggle = input.id;
+  toggle.textContent = "Mostrar";
+  toggle.setAttribute("aria-pressed", "false");
+  row.append(input, toggle);
+  return row;
+}
+
 function showPasswordRecoveryForm() {
   if (!authForm || !authTitle || !toggleAuth) return;
 
@@ -560,7 +589,8 @@ function showPasswordRecoveryForm() {
   message.className = "notice";
   message.setAttribute("aria-live", "polite");
 
-  authForm.append(info, passwordLabel, password, confirmLabel, confirm, button, message);
+  authForm.append(info, passwordLabel, createPasswordVisibilityRow(password),
+    confirmLabel, createPasswordVisibilityRow(confirm), button, message);
 }
 
 function showRecoveryCodeForm() {
@@ -631,7 +661,8 @@ function showRecoveryCodeForm() {
   message.className = "notice";
   message.setAttribute("aria-live", "polite");
 
-  authForm.append(info, codeLabel, code, resend, passLabel, pass, confirmLabel, confirm, button, message);
+  authForm.append(info, codeLabel, code, resend, passLabel, createPasswordVisibilityRow(pass),
+    confirmLabel, createPasswordVisibilityRow(confirm), button, message);
   waitingForPasswordRecovery = true;
 }
 
@@ -753,6 +784,11 @@ async function resendRecoveryCode() {
 
 authForm?.addEventListener("click", (event) => {
   const target = event.target;
+  const toggle = target?.closest?.("[data-password-toggle]");
+  if (toggle && authForm.contains(toggle)) {
+    togglePasswordVisibility(toggle.dataset.passwordToggle, toggle);
+    return;
+  }
   if (target?.id === "resend-signup-code") void resendSignupCode();
   if (target?.id === "resend-recovery-code") void resendRecoveryCode();
 });
@@ -767,6 +803,19 @@ function withAuthTimeout(promise, milliseconds = 20000) {
       }, milliseconds);
     })
   ]).finally(() => window.clearTimeout(timer));
+}
+
+async function recordPasswordChangeForCurrentUser() {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user?.id) return;
+    const { error: profileError } = await supabase.from("profiles")
+      .update({ password_changed_at: new Date().toISOString() })
+      .eq("id", data.user.id);
+    if (profileError) console.warn("No se pudo registrar la fecha del cambio de contraseña:", profileError);
+  } catch (error) {
+    console.warn("No se pudo registrar la fecha del cambio de contraseña:", error);
+  }
 }
 
 authForm?.addEventListener("submit", async (event) => {
@@ -807,6 +856,7 @@ authForm?.addEventListener("submit", async (event) => {
 
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
+      await recordPasswordChangeForCurrentUser();
 
       waitingForPasswordRecovery = false;
       showMessage(message, "¡Código verificado y contraseña actualizada! Ya puedes iniciar sesión en SPLASH.");
@@ -886,6 +936,8 @@ authForm?.addEventListener("submit", async (event) => {
 });
 
 async function logout() {
+  if (adminDirectoryTimer) window.clearInterval(adminDirectoryTimer);
+  adminDirectoryTimer = null;
   stopPlayer(); await stopSplashDashboardPresence(); const {error}=await supabase.auth.signOut();
   if(error) alert("No se pudo cerrar sesión: "+error.message);
 }
@@ -4872,6 +4924,59 @@ function renderAvatar(element, profile, extraClass = "") {
 }
 function createAvatar(profile, extraClass = "") { const el = document.createElement("span"); el.className = "avatar-frame " + extraClass; renderAvatar(el, profile, extraClass); return el; }
 let currentProfile = null;
+function isSplashAdmin() {
+  return String(currentUser?.email || "").trim().toLowerCase() === "elfacupro67@gmail.com";
+}
+async function loadAdminUserDirectory() {
+  const panel = $("#admin-user-directory-panel");
+  const list = $("#admin-user-directory-list");
+  const summary = $("#admin-user-directory-summary");
+  if (!panel || !list) return;
+  if (!isSplashAdmin()) { panel.hidden = true; return; }
+  panel.hidden = false;
+  list.replaceChildren();
+  if (summary) summary.textContent = "Actualizando lista de cuentas…";
+  const { data, error } = await supabase.rpc("admin_list_splash_profiles");
+  if (error) {
+    if (summary) summary.textContent = "No se pudo cargar el directorio. Comprueba tu sesión de administrador.";
+    const message = document.createElement("p");
+    message.className = "muted";
+    message.textContent = error.message || "Error al cargar los perfiles.";
+    list.append(message);
+    return;
+  }
+  const rows = Array.isArray(data) ? data : [];
+  if (summary) summary.textContent = rows.length + (rows.length === 1 ? " cuenta registrada" : " cuentas registradas");
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Todavía no hay perfiles registrados.";
+    list.append(empty);
+    return;
+  }
+  const formatDate = value => {
+    if (!value) return "Sin registro";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Sin registro" :
+      new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
+  for (const profile of rows) {
+    const card = document.createElement("article");
+    card.className = "admin-user-card";
+    const title = document.createElement("strong");
+    title.textContent = profile.display_name || profile.username || "Usuario";
+    const handle = document.createElement("p");
+    handle.className = "admin-user-handle";
+    handle.textContent = profile.username ? "@" + profile.username : "Sin nombre de usuario";
+    const dates = document.createElement("p");
+    dates.className = "admin-user-dates";
+    dates.textContent = "Registro: " + formatDate(profile.created_at) +
+      " · Perfil actualizado: " + formatDate(profile.updated_at) +
+      " · Contraseña cambiada: " + formatDate(profile.password_changed_at);
+    card.append(title, handle, dates);
+    list.append(card);
+  }
+}
 function updateAccountSecuritySummary() {
   const email = $("#settings-account-email");
   const username = $("#settings-account-username");
@@ -4890,6 +4995,10 @@ async function loadCurrentProfile() {
   const preview=$("#profile-settings-preview"); if(preview) renderAvatar(preview,currentProfile,"profile-settings-avatar");
   const nicknameInput=$("#profile-nickname");
   if(nicknameInput) nicknameInput.value=(currentProfile?.display_name && currentProfile.display_name.toLowerCase()!=="jugador" && currentProfile.display_name!==currentProfile.username) ? currentProfile.display_name : "";
+  const usernameInput=$("#profile-username");
+  if(usernameInput) usernameInput.value=currentProfile?.username || currentUser.email?.split("@")[0] || "";
+  const adminPanel=$("#admin-user-directory-panel");
+  if(adminPanel) adminPanel.hidden=!isSplashAdmin();
   updateAccountSecuritySummary();
   updateHeader();
 }
@@ -6019,6 +6128,42 @@ messageForm?.addEventListener("submit", async event => {
   const sent = await sendChatBody(body, target);
   if (sent && input?.value.trim() === body) input.value = "";
 });
+$("#save-profile-username")?.addEventListener("click", async () => {
+  const input = $("#profile-username");
+  const status = $("#profile-username-status");
+  const button = $("#save-profile-username");
+  if (!currentUser) { showMessage(status, "Inicia sesión para cambiar tu nombre de usuario.", true); return; }
+  const username = String(input?.value || "").trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+    showMessage(status, "Usa entre 3 y 24 caracteres: letras, números o guion bajo.", true);
+    return;
+  }
+  if (button) button.disabled = true;
+  showMessage(status, "Guardando nombre de usuario…");
+  try {
+    const previousUsername = currentProfile?.username || currentUser.email?.split("@")[0] || "usuario";
+    const displayName = !currentProfile?.display_name || currentProfile.display_name === previousUsername
+      ? username : currentProfile.display_name;
+    const { data, error } = await supabase.from("profiles").upsert({
+      id: currentUser.id, username, display_name: displayName,
+      avatar_url: currentProfile?.avatar_url || null
+    }, { onConflict: "id" }).select("id,username,display_name,avatar_url").single();
+    if (error?.code === "23505") throw new Error("Ese nombre de usuario ya está en uso.");
+    if (error) throw error;
+    currentProfile = data;
+    await loadCurrentProfile();
+    showMessage(status, "Nombre de usuario actualizado.");
+    if (isSplashAdmin()) void loadAdminUserDirectory();
+  } catch (error) {
+    console.error("No se pudo actualizar el nombre de usuario:", error);
+    showMessage(status, error.message || "No se pudo guardar el nombre de usuario.", true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+$("#profile-username")?.addEventListener("keydown", event => {
+  if (event.key === "Enter") { event.preventDefault(); $("#save-profile-username")?.click(); }
+});
 $("#save-profile-nickname")?.addEventListener("click", async () => {
   if (!currentUser) { showMessage($("#profile-nickname-status"), "Inicia sesión para guardar tu apodo.", true); return; }
   const input=$("#profile-nickname");
@@ -6035,6 +6180,7 @@ $("#save-profile-nickname")?.addEventListener("click", async () => {
     currentProfile=data;
     updateAccountSecuritySummary();
     if(input) input.value=data.display_name===data.username ? "" : data.display_name;
+    if (isSplashAdmin()) void loadAdminUserDirectory();
     const preview=$("#profile-settings-preview"); if(preview) renderAvatar(preview,currentProfile,"profile-settings-avatar");
     if(activeGroup?.id) await loadGroupMessages(activeGroup.id);
     showMessage($("#profile-nickname-status"), "¡Apodo guardado! Se verá en tus mensajes grupales y en las llamadas.");
@@ -6156,11 +6302,13 @@ $("#settings-password-form")?.addEventListener("submit", async event => {
     if (verifyError) throw verifyError;
     const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
     if (updateError) throw updateError;
+    await recordPasswordChangeForCurrentUser();
     const { data: refreshedAuth } = await supabase.auth.getUser();
     if (refreshedAuth?.user) currentUser = refreshedAuth.user;
     updateAccountSecuritySummary();
     const passwordSummary = $("#settings-account-password");
     if (passwordSummary) passwordSummary.textContent = "Actualizada ahora";
+    if (isSplashAdmin()) void loadAdminUserDirectory();
     $("#settings-password-form")?.reset();
     document.querySelectorAll("#settings-password-form [data-password-toggle]").forEach(button => {
       const input = document.getElementById(button.dataset.passwordToggle);
