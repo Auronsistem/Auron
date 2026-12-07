@@ -4980,7 +4980,37 @@ async function loadAdminUserDirectory() {
     dates.textContent = "Registro: " + formatDate(profile.created_at) +
       " · Perfil actualizado: " + formatDate(profile.updated_at) +
       " · Contraseña cambiada: " + formatDate(profile.password_changed_at);
-    card.append(title, handle, dates);
+    const resetButton = document.createElement("button");
+    resetButton.type = "button";
+    resetButton.className = "button button-outline admin-user-reset";
+    resetButton.textContent = "Enviar enlace para cambiar contraseña";
+    resetButton.addEventListener("click", async () => {
+      if (!isSplashAdmin()) return;
+      const email = window.prompt("Escribe el correo de la cuenta a la que enviaremos el enlace de recuperación:");
+      if (email === null) return;
+      const cleanEmail = email.trim();
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+        window.alert("Escribe un correo electrónico válido.");
+        return;
+      }
+      resetButton.disabled = true;
+      const previousText = resetButton.textContent;
+      resetButton.textContent = "Enviando…";
+      try {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        if (resetError) throw resetError;
+        window.alert("Si el correo corresponde a una cuenta registrada, recibirá un enlace para cambiar su contraseña.");
+      } catch (error) {
+        console.error("SPLASH: no se pudo enviar el enlace de recuperación:", error);
+        window.alert(error?.message || "No se pudo enviar el enlace. Inténtalo más tarde.");
+      } finally {
+        resetButton.disabled = false;
+        resetButton.textContent = previousText;
+      }
+    });
+    card.append(title, handle, dates, resetButton);
     list.append(card);
   }
 }
