@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Splash">
+<path d="M48 7C37 25 18 42 18 60a30 30 0 0 0 60 0C78 42 59 25 48 7Z" fill="#315cf5" stroke="#d9f7ff" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M31 58c3-12 12-20 20-28-2 12 1 18 10 24 7 5 8 15 2 22-8 10-28 7-33-5-2-4-1-9 1-13Z" fill="#62d8e8"/>
+<path d="M33 67c4 7 15 11 25 5" fill="none" stroke="#10213b" stroke-width="4" stroke-linecap="round"/>
+<circle cx="41" cy="57" r="3.3" fill="#101a2b"/><circle cx="57" cy="55" r="3.3" fill="#101a2b"/>
+<path d="M45 64q5 6 10 0" fill="none" stroke="#101a2b" stroke-width="2.8" stroke-linecap="round"/>
+<path d="m69 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z" fill="#c8f36a" stroke="#101a2b" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>
