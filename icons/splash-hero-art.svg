@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 440" role="img" aria-labelledby="t d">
+<title id="t">La mascota de Splash</title><desc id="d">Una gotita azul con auriculares saluda junto a una estrella y nubes.</desc>
+<defs>
+ <linearGradient id="drop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#75edff"/><stop offset=".48" stop-color="#16a9ff"/><stop offset="1" stop-color="#315cf5"/></linearGradient>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#183e82"/><stop offset="1" stop-color="#101c3c"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<ellipse cx="326" cy="389" rx="218" ry="24" fill="#020817" opacity=".5" filter="url(#shadow)"/>
+<path d="M78 322c-22-45 4-91 50-105 10-67 82-98 135-64 45-52 133-45 167 16 67-4 108 51 92 107 42 42 19 103-33 115H143c-43-7-75-29-65-69Z" fill="url(#sky)" stroke="#4774d9" stroke-width="3"/>
+<path d="M104 326c-19-32 5-67 39-69 9-45 57-68 96-45 36-35 96-32 125 8 49-4 79 37 66 77 30 29 13 71-24 80H150c-31-5-54-24-46-51Z" fill="#1c5cc1" opacity=".45"/>
+<path d="M300 65c-53 72-133 140-133 221a143 143 0 0 0 286 0c0-81-80-149-133-221-5-7-15-7-20 0Z" fill="#061431" stroke="#061431" stroke-width="17" stroke-linejoin="round"/>
+<path d="M300 65c-53 72-133 140-133 221a143 143 0 0 0 286 0c0-81-80-149-133-221-5-7-15-7-20 0Z" fill="url(#drop)" stroke="#a8f3ff" stroke-width="6" stroke-linejoin="round"/>
+<path d="M220 176c-22 40-36 72-37 111" fill="none" stroke="#baf7ff" stroke-width="17" stroke-linecap="round" opacity=".65"/>
+<path d="M262 265q17-20 34 0M328 265q17-20 34 0" fill="none" stroke="#071a3a" stroke-width="13" stroke-linecap="round"/>
+<path d="M282 304q27 31 55 0" fill="#ff6e9b" stroke="#071a3a" stroke-width="8" stroke-linecap="round"/>
+<ellipse cx="242" cy="295" rx="16" ry="9" fill="#ff8cae" opacity=".8"/><ellipse cx="378" cy="295" rx="16" ry="9" fill="#ff8cae" opacity=".8"/>
+<path d="M179 228c-29-8-48 13-49 43l-2 49c-1 27 16 44 41 43l13-2M433 228c29-8 48 13 49 43l2 49c1 27-16 44-41 43l-13-2" fill="none" stroke="#071431" stroke-width="23" stroke-linecap="round"/>
+<path d="M179 228c-29-8-48 13-49 43l-2 49c-1 27 16 44 41 43l13-2M433 228c29-8 48 13 49 43l2 49c1 27-16 44-41 43l-13-2" fill="none" stroke="#a4f3ff" stroke-width="12" stroke-linecap="round"/>
+<path d="M214 373c-34 15-60 10-74-8-11-14-3-35 14-39 15-4 29 9 39 20l21 27ZM398 373c34 15 60 10 74-8 11-14 3-35-14-39-15-4-29 9-39 20l-21 27Z" fill="#168ff5" stroke="#071431" stroke-width="10" stroke-linejoin="round"/>
+<path d="m493 80 12 28 30 3-23 19 7 29-26-16-26 16 7-29-23-19 30-3Z" fill="#c8f36a" stroke="#071431" stroke-width="7" stroke-linejoin="round"/>
+<path d="m112 157 8 17 18 2-14 12 4 18-16-10-16 10 4-18-14-12 18-2Z" fill="#62d8e8" stroke="#071431" stroke-width="5" stroke-linejoin="round"/>
+<path d="m495 270 7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2Z" fill="#c8f36a"/>
+<circle cx="115" cy="264" r="7" fill="#62d8e8"/><circle cx="532" cy="213" r="8" fill="#62d8e8"/>
+</svg>
