@@ -152,3 +152,18 @@ input:focus,textarea:focus,select:focus{border-color:#75c8e1!important;box-shado
 .chat-empty .large-icon{background:#e3f6fb!important;color:#60b8d5!important}
 @media(max-width:1050px){.splash-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:650px){.splash-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:20px 0!important}.splash-home-tile{min-height:88px!important;padding:11px!important;gap:9px!important}.splash-tile-icon{flex-basis:36px!important;width:36px!important;height:36px!important;font-size:19px!important}.splash-tile-copy strong{font-size:12px!important}.splash-tile-copy small{font-size:10px!important}.splash-tile-arrow{font-size:15px!important}}
+
+/* SPLASH — ilustración editorial propia: comunidad cotidiana, no estética gamer */
+.hero{background:linear-gradient(118deg,#fbfeff 0%,#e9f8fb 58%,#def3f7 100%)!important;border:1px solid #cce8ee!important;box-shadow:8px 8px 0 #d3edf1!important}
+.hero:before,.hero:after,.hero-sticker{display:none!important}
+.hero-copy{max-width:620px!important}
+.hero .eyebrow{color:#559eb1!important;letter-spacing:2.2px!important}
+.hero h1{font-family:Georgia,"Times New Roman",serif!important;font-weight:700!important;letter-spacing:-2.7px!important;color:#31586a!important}
+.hero h1 span{color:#4cabc5!important;font-style:italic!important}
+.hero .muted{color:#668594!important;max-width:450px!important}
+.hero-cta{background:#c9ed8e!important;color:#31566a!important;border:1px solid #b7dc7c!important;border-radius:22px 22px 22px 7px!important;box-shadow:0 4px 0 #a9ce75!important}
+.hero-art{flex-basis:47%!important;max-width:540px!important;height:330px!important}
+.hero-art img{animation:none!important;filter:none!important}
+.splash-home-tile{border-radius:20px!important;box-shadow:0 3px 14px #80b7c014!important}
+.splash-home-tile:hover{transform:translateY(-2px)!important}
+@media(max-width:650px){.hero-art{height:230px!important;margin:8px auto -4px!important}.hero h1{letter-spacing:-1.8px!important}}
