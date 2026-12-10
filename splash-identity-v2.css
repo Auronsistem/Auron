@@ -167,3 +167,67 @@ input:focus,textarea:focus,select:focus{border-color:#75c8e1!important;box-shado
 .splash-home-tile{border-radius:20px!important;box-shadow:0 3px 14px #80b7c014!important}
 .splash-home-tile:hover{transform:translateY(-2px)!important}
 @media(max-width:650px){.hero-art{height:230px!important;margin:8px auto -4px!important}.hero h1{letter-spacing:-1.8px!important}}
+
+
+/* SPLASH · CAMBIO INTEGRAL DE DIRECCIÓN VISUAL: luz, papel, celeste y trazos orgánicos */
+:root{
+ --bg:#f4fafb!important;--panel:#ffffff!important;--panel-light:#edf7f9!important;
+ --text:#31566a!important;--muted:#7894a0!important;--primary:#65b9d2!important;
+ --cyan:#68bfd8!important;--border:#d7eaf0!important;--splash-lime:#c9ed8e!important;
+ --splash-coral:#efadbb!important;--ink:#31566a!important;--paper:#fbfeff!important;
+}
+html,body{background:#f4fafb!important;color:#31566a!important}
+body{background-image:radial-gradient(ellipse at 8% 18%,#e6f6f8 0,transparent 30rem),radial-gradient(ellipse at 90% 82%,#f0f8e8 0,transparent 26rem)!important;font-family:"Trebuchet MS",Arial,sans-serif!important}
+.topbar{background:#ffffffed!important;border-bottom:1px solid #d9edf2!important;box-shadow:0 4px 18px #7eb7c20c!important}
+.brand{color:#31566a!important}
+.brand b{background:#e5f5c9!important;color:#557b38!important;transform:none!important;border-radius:20px!important}
+.brand-icon{filter:none!important}
+.sidebar{background:#fbfeff!important;border-right:1px solid #d9edf2!important}
+.sidebar-search-wrap{background:#f1f9fb!important;border-color:#d7eaf0!important;border-radius:18px!important}
+.sidebar-search-wrap input{color:#31566a!important}
+.sidebar-search-hint,.sidebar-group-title{color:#83a0ac!important}
+.side-link{color:#527586!important;border-radius:14px!important}
+.side-link span{background:#e8f6f9!important;color:#64b5cf!important;border-radius:12px!important}
+.side-link:hover{background:#f0f9fb!important;border-color:#d7eaf0!important}
+.side-link.active{background:#e3f4f7!important;border-color:#c8e8ef!important;color:#31566a!important;box-shadow:none!important}
+.side-link.active span{background:#c9ed8e!important;color:#547b39!important}
+#main-content{background:transparent!important}
+.hero{min-height:390px!important;gap:24px!important;padding:42px 46px!important;display:flex!important;align-items:center!important;border:1px solid #d3eaf0!important;border-radius:30px 12px 30px 12px!important;background:#eaf7fa!important;box-shadow:0 8px 0 #dceff2!important}
+.hero:before,.hero:after,.hero-sticker{display:none!important}
+.hero-copy{flex:1 1 48%!important;max-width:590px!important}
+.hero .eyebrow{color:#69aabb!important}
+.hero h1{font-family:Georgia,"Times New Roman",serif!important;font-size:clamp(42px,5vw,68px)!important;line-height:1.02!important;letter-spacing:-2.5px!important;color:#31566a!important}
+.hero h1 span{color:#57aeca!important;font-style:italic!important}
+.hero .muted{color:#6e8d9b!important}
+.hero-cta{background:#c9ed8e!important;color:#42672d!important;border:1px solid #b8dd7c!important;border-radius:24px 24px 24px 8px!important;box-shadow:0 4px 0 #b1d87a!important}
+.hero-art{flex:1 1 52%!important;max-width:580px!important;min-width:280px!important;height:360px!important}
+.hero-art img{object-fit:contain!important;filter:none!important;animation:none!important}
+.section{padding-top:44px!important}
+.section-head{border:0!important}
+.section h2{font-family:Georgia,"Times New Roman",serif!important;color:#31566a!important}
+.section .eyebrow,.eyebrow{color:#78aebb!important}
+.muted{color:#7894a0!important}
+.splash-home-tile,.content-panel,.conversation-panel,.chat-panel,.video-card,.short-card,.marketplace-card,.friend-card,.conversation-item,.status-story-card,.status-stories-panel,.status-compose,.profile-card,.settings-panel{background:#fff!important;color:#31566a!important;border:1px solid #dcecf0!important;border-radius:19px!important;box-shadow:0 5px 18px #7eb7c20c!important}
+.splash-home-tile{border-radius:19px!important}
+.splash-tile-icon{background:#e8f6f9!important;color:#62b6d1!important}
+.splash-home-states .splash-tile-icon{background:#f0f7e6!important;color:#82aa52!important}
+.splash-home-market .splash-tile-icon{background:#fff0f3!important;color:#d990a5!important}
+.splash-tile-copy strong{color:#31566a!important}
+.splash-tile-copy small{color:#7894a0!important}
+.button,.auth-submit{background:#c9ed8e!important;color:#42672d!important;border:1px solid #b8dd7c!important;box-shadow:0 3px 0 #b1d87a!important;border-radius:18px!important}
+.button-outline{background:#f3fbfd!important;color:#5aa9c2!important;border:1px solid #d4eaf0!important;box-shadow:none!important}
+input,textarea,select{background:#fbfeff!important;color:#31566a!important;border:1px solid #d7eaf0!important;border-radius:13px!important}
+input::placeholder,textarea::placeholder{color:#9ab0b9!important}
+input:focus,textarea:focus,select:focus{border-color:#83cadd!important;box-shadow:0 0 0 3px #83cadd22!important}
+#auth-dialog.auth-dialog{background:#fff!important;border:1px solid #d7eaf0!important;box-shadow:0 20px 70px #31566a22!important}
+#auth-dialog .auth-brand-panel{background:#e8f7fa!important;color:#31566a!important}
+#auth-dialog .auth-brand-panel h2,#auth-dialog .auth-brand-copy{color:#31566a!important}
+#auth-dialog .auth-brand-orbit,#auth-dialog .auth-brand-glow{opacity:.15!important}
+#auth-dialog .auth-form-panel{background:#fff!important;color:#31566a!important}
+.mobile-bottom-nav,.mobile-menu-panel{background:#fff!important;border-color:#d7eaf0!important;color:#31566a!important}
+.conversation-heading,.chat-header,.message-form{background:#f4fafb!important;border-color:#d7eaf0!important}
+.message-list{background:#fbfeff!important}
+.chat-empty{color:#66889a!important}
+.chat-empty .large-icon{background:#e8f6f9!important;color:#60b8d5!important}
+@media(max-width:900px){.hero{padding:30px!important;min-height:0!important}.hero-art{height:285px!important}}
+@media(max-width:650px){.hero{display:flex!important;flex-direction:column!important;align-items:stretch!important;padding:24px 20px!important;gap:4px!important}.hero-copy{max-width:none!important}.hero-art{width:100%!important;min-width:0!important;max-width:360px!important;height:245px!important;margin:0 auto!important}.hero h1{font-size:clamp(38px,11vw,52px)!important}.topbar{background:#fffffffa!important}}
