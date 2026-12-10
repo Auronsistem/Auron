@@ -1,38 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="t d">
-<title id="t">La mascota de Splash</title><desc id="d">Una gotita azul con auriculares saluda junto a una estrella y nubes.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 470" role="img" aria-labelledby="title desc">
+<title id="title">Gotita Splash</title>
+<desc id="desc">Una gotita celeste sonriente, rodeada de pequeñas formas dibujadas a mano.</desc>
 <defs>
- <linearGradient id="drop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#75edff"/><stop offset=".48" stop-color="#16a9ff"/><stop offset="1" stop-color="#315cf5"/></linearGradient>
- <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#183e82"/><stop offset="1" stop-color="#101c3c"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
-</defs>
-<g transform="translate(-55 12) scale(.88)">
-<ellipse cx="326" cy="389" rx="218" ry="24" fill="#020817" opacity=".5" filter="url(#shadow)"/>
-<path d="M78 322c-22-45 4-91 50-105 10-67 82-98 135-64 45-52 133-45 167 16 67-4 108 51 92 107 42 42 19 103-33 115H143c-43-7-75-29-65-69Z" fill="url(#sky)" stroke="#4774d9" stroke-width="3"/>
-<path d="M104 326c-19-32 5-67 39-69 9-45 57-68 96-45 36-35 96-32 125 8 49-4 79 37 66 77 30 29 13 71-24 80H150c-31-5-54-24-46-51Z" fill="#1c5cc1" opacity=".45"/>
-<path d="M300 65c-53 72-133 140-133 221a143 143 0 0 0 286 0c0-81-80-149-133-221-5-7-15-7-20 0Z" fill="#061431" stroke="#061431" stroke-width="17" stroke-linejoin="round"/>
-<path d="M300 65c-53 72-133 140-133 221a143 143 0 0 0 286 0c0-81-80-149-133-221-5-7-15-7-20 0Z" fill="url(#drop)" stroke="#a8f3ff" stroke-width="6" stroke-linejoin="round"/>
-<path d="M220 176c-22 40-36 72-37 111" fill="none" stroke="#baf7ff" stroke-width="17" stroke-linecap="round" opacity=".65"/>
-<path d="M262 265q17-20 34 0M328 265q17-20 34 0" fill="none" stroke="#071a3a" stroke-width="13" stroke-linecap="round"/>
-<path d="M282 304q27 31 55 0" fill="#ff6e9b" stroke="#071a3a" stroke-width="8" stroke-linecap="round"/>
-<ellipse cx="242" cy="295" rx="16" ry="9" fill="#ff8cae" opacity=".8"/><ellipse cx="378" cy="295" rx="16" ry="9" fill="#ff8cae" opacity=".8"/>
-<path d="M179 228c-29-8-48 13-49 43l-2 49c-1 27 16 44 41 43l13-2M433 228c29-8 48 13 49 43l2 49c1 27-16 44-41 43l-13-2" fill="none" stroke="#071431" stroke-width="23" stroke-linecap="round"/>
-<path d="M179 228c-29-8-48 13-49 43l-2 49c-1 27 16 44 41 43l13-2M433 228c29-8 48 13 49 43l2 49c1 27-16 44-41 43l-13-2" fill="none" stroke="#a4f3ff" stroke-width="12" stroke-linecap="round"/>
-<path d="M214 373c-34 15-60 10-74-8-11-14-3-35 14-39 15-4 29 9 39 20l21 27ZM398 373c34 15 60 10 74-8 11-14 3-35-14-39-15-4-29 9-39 20l-21 27Z" fill="#168ff5" stroke="#071431" stroke-width="10" stroke-linejoin="round"/>
-<path d="m493 80 12 28 30 3-23 19 7 29-26-16-26 16 7-29-23-19 30-3Z" fill="#c8f36a" stroke="#071431" stroke-width="7" stroke-linejoin="round"/>
-<path d="m112 157 8 17 18 2-14 12 4 18-16-10-16 10 4-18-14-12 18-2Z" fill="#62d8e8" stroke="#071431" stroke-width="5" stroke-linejoin="round"/>
-<path d="m495 270 7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2Z" fill="#c8f36a"/>
-<circle cx="115" cy="264" r="7" fill="#62d8e8"/><circle cx="532" cy="213" r="8" fill="#62d8e8"/>
-</g>
-<!-- Conversación ilustrada con Mateo -->
-<g transform="translate(430 104)">
- <rect x="0" y="0" width="330" height="270" rx="28" fill="#0b1830" stroke="#62d8e8" stroke-width="3"/>
- <path d="M0 76h330" stroke="#2d4968" stroke-width="2"/>
- <circle cx="38" cy="38" r="21" fill="#c8f36a"/><text x="38" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="800" fill="#14243b">M</text>
- <text x="72" y="34" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="#f5f8ff">Mateo</text><circle cx="74" cy="51" r="4" fill="#8ee6a3"/><text x="85" y="55" font-family="Arial,sans-serif" font-size="10" fill="#9eb2ca">en línea</text>
- <rect x="18" y="96" width="206" height="48" rx="16" fill="#1a3150"/><text x="33" y="116" font-family="Arial,sans-serif" font-size="12" fill="#eaf3ff">¡Hey! ¿Ya viste lo nuevo</text><text x="33" y="132" font-family="Arial,sans-serif" font-size="12" fill="#eaf3ff">de Splash?</text>
- <rect x="112" y="157" width="199" height="48" rx="16" fill="#c8f36a"/><text x="128" y="177" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#172638">¡Sí! Está buenísimo ✦</text><text x="128" y="193" font-family="Arial,sans-serif" font-size="11" fill="#40532c">10:42</text>
- <rect x="18" y="218" width="154" height="32" rx="15" fill="#1a3150"/><circle cx="38" cy="234" r="4" fill="#62d8e8"/><circle cx="52" cy="234" r="4" fill="#62d8e8"/><circle cx="66" cy="234" r="4" fill="#62d8e8"/>
- <path d="M288 18q9-20 18 0 9 20 18 0" fill="none" stroke="#c8f36a" stroke-width="4" stroke-linecap="round"/>
-</g>
-<path d="m410 74 8 17 19 2-14 12 4 18-17-10-16 10 4-18-14-12 19-2Z" fill="#ff806d"/>
+ <linearGradient id="water" x1="0" y1="0" x2=".82" y2="1"><stop stop-color="#d8f8ff"/><stop offset=".48" stop-color="#8cdef5"/><stop offset="1" stop-color="#58b9e6"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="soft" x="-40%" y="-40%" width="180%" height="190%"><feGaussianBlur stdDeviation="15"/></filter>
+ </defs>
+ <path d="M320 32c-87 102-176 193-176 286a176 176 0 0 0 352 0c0-93-89-184-176-286Z" fill="#b9eafa" opacity=".22" transform="translate(0 18)"/>
+ <ellipse cx="321" cy="414" rx="133" ry="21" fill="#7bbbd2" opacity=".22" filter="url(#soft)"/>
+ <path d="M318 47c-78 94-157 179-157 266a159 159 0 0 0 318 0c0-87-79-172-157-266-1-2-3-3-4-3s-3 1-4 3Z" fill="url(#water)" stroke="#54b6dc" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M231 185c-25 44-38 82-39 119" fill="none" stroke="url(#shine)" stroke-width="22" stroke-linecap="round"/>
+ <path d="M257 286q18-24 36 0M348 286q18-24 36 0" fill="none" stroke="#245d7a" stroke-width="10" stroke-linecap="round"/>
+ <path d="M282 326q39 42 78 0" fill="none" stroke="#245d7a" stroke-width="10" stroke-linecap="round"/>
+ <ellipse cx="237" cy="323" rx="17" ry="10" fill="#f39bb1" opacity=".75"/><ellipse cx="405" cy="323" rx="17" ry="10" fill="#f39bb1" opacity=".75"/>
+ <path d="M167 355q-34 17-52-5-12-16 2-30 14-12 31 5l27 21M471 355q34 17 52-5 12-16-2-30-14-12-31 5l-27 21" fill="#83d2ef" stroke="#54b6dc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M130 118q18-30 36 0 18 30 36 0" fill="none" stroke="#7ccce8" stroke-width="7" stroke-linecap="round"/>
+ <path d="m490 116 9 20 22 2-17 15 5 22-19-12-19 12 5-22-17-15 22-2Z" fill="#f7d98b" stroke="#e8bd68" stroke-width="3" stroke-linejoin="round"/>
+ <path d="m104 265 6 13 14 1-11 10 3 14-12-7-12 7 3-14-11-10 14-1Z" fill="#a5e4ef"/>
+ <circle cx="523" cy="265" r="7" fill="#f2c9d6"/><circle cx="143" cy="390" r="6" fill="#f2c9d6"/>
+ <path d="M486 365q36-17 64 5" fill="none" stroke="#9bd8e9" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
 </svg>
