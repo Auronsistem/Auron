@@ -66,3 +66,23 @@ dialog{background:#101d30!important;border:1px solid #3b506b!important;border-ra
 @keyframes splash-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-9px) rotate(1deg)}}
 @media(max-width:900px){.hero-art{height:235px!important;min-width:190px!important;flex-basis:38%!important}}
 @media(max-width:650px){.hero{display:block!important}.hero-copy{max-width:100%!important}.hero-art{height:210px!important;max-width:330px!important;min-width:0!important;margin:14px auto -12px!important}.hero-sticker-one{right:18%!important;top:auto!important;bottom:175px!important}.hero-sticker-two{right:7%!important;bottom:12px!important}}
+
+
+/* Splash — portada luminosa con la mascota celeste */
+.hero{
+ background:linear-gradient(118deg,#f4fcff 0%,#e4f7fd 54%,#d8f1fb 100%)!important;
+ border:1px solid #c3e7f2!important;
+ box-shadow:10px 10px 0 #b9dce9!important;
+}
+.hero:before{border-color:#82cce044!important;box-shadow:0 0 0 22px #82cce018,0 0 0 46px #82cce010,0 0 0 70px #82cce008!important}
+.hero:after{background:#bcecf5!important;opacity:.65!important}
+.hero .eyebrow{color:#4b9fbe!important}
+.hero h1{color:#234b62!important}
+.hero h1 span{color:#48a9d1!important}
+.hero .muted{color:#557487!important}
+.hero-cta{background:#65c3e4!important;color:#123d54!important;box-shadow:4px 4px 0 #9acfdc!important}
+.hero-cta:hover{box-shadow:2px 2px 0 #9acfdc!important}
+.hero-art img{filter:drop-shadow(0 14px 18px #4d9bb52b)!important}
+.hero-sticker-one{color:#5cb8d8!important}
+.hero-sticker-two{background:#bcecf5!important;color:#24566d!important;box-shadow:3px 3px 0 #91cadb!important}
+@media(max-width:650px){.hero{box-shadow:5px 6px 0 #b9dce9!important}}
