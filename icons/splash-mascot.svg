@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Splash mascot">
+<defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#75f4f2"/><stop offset=".52" stop-color="#27b9f2"/><stop offset="1" stop-color="#1264e8"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b8eaff"/></linearGradient></defs>
+<path d="M80 8C61 35 26 66 26 98a54 54 0 0 0 108 0C134 66 99 35 80 8Z" fill="#06152f" stroke="#c9f36b" stroke-width="5"/>
+<path d="M80 17C62 42 34 69 34 98a46 46 0 0 0 92 0C126 69 98 42 80 17Z" fill="url(#w)" stroke="#e4fbff" stroke-width="4"/>
+<path d="M51 83c5-10 14-15 25-15" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+<ellipse cx="64" cy="99" rx="5" ry="8" fill="#06234b"/><ellipse cx="96" cy="99" rx="5" ry="8" fill="#06234b"/>
+<path d="M69 115q11 13 22 0" fill="none" stroke="#06234b" stroke-width="5" stroke-linecap="round"/>
+<path d="m46 35 8-16 9 16M97 31l9-15 8 18" fill="none" stroke="#c9f36b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18 72l-9-6m14 27-13 2m128-30 11-7m-8 39 12 3" stroke="#36d8f2" stroke-width="6" stroke-linecap="round"/>
+<circle cx="48" cy="119" r="5" fill="#ff8c86"/><circle cx="112" cy="119" r="5" fill="#ff8c86"/>
+</svg>
