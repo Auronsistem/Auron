@@ -1,22 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 470" role="img" aria-labelledby="title desc">
-<title id="title">Gotita Splash</title>
-<desc id="desc">Una gotita celeste sonriente, rodeada de pequeñas formas dibujadas a mano.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" role="img" aria-labelledby="title desc">
+<title id="title">Un día en Splash</title>
+<desc id="desc">Ilustración original de una comunidad: una gotita celeste sonriente acompaña tarjetas de conversación, pequeñas plantas y formas dibujadas a mano.</desc>
 <defs>
- <linearGradient id="water" x1="0" y1="0" x2=".82" y2="1"><stop stop-color="#d8f8ff"/><stop offset=".48" stop-color="#8cdef5"/><stop offset="1" stop-color="#58b9e6"/></linearGradient>
- <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
- <filter id="soft" x="-40%" y="-40%" width="180%" height="190%"><feGaussianBlur stdDeviation="15"/></filter>
- </defs>
- <path d="M320 32c-87 102-176 193-176 286a176 176 0 0 0 352 0c0-93-89-184-176-286Z" fill="#b9eafa" opacity=".22" transform="translate(0 18)"/>
- <ellipse cx="321" cy="414" rx="133" ry="21" fill="#7bbbd2" opacity=".22" filter="url(#soft)"/>
- <path d="M318 47c-78 94-157 179-157 266a159 159 0 0 0 318 0c0-87-79-172-157-266-1-2-3-3-4-3s-3 1-4 3Z" fill="url(#water)" stroke="#54b6dc" stroke-width="5" stroke-linejoin="round"/>
- <path d="M231 185c-25 44-38 82-39 119" fill="none" stroke="url(#shine)" stroke-width="22" stroke-linecap="round"/>
- <path d="M257 286q18-24 36 0M348 286q18-24 36 0" fill="none" stroke="#245d7a" stroke-width="10" stroke-linecap="round"/>
- <path d="M282 326q39 42 78 0" fill="none" stroke="#245d7a" stroke-width="10" stroke-linecap="round"/>
- <ellipse cx="237" cy="323" rx="17" ry="10" fill="#f39bb1" opacity=".75"/><ellipse cx="405" cy="323" rx="17" ry="10" fill="#f39bb1" opacity=".75"/>
- <path d="M167 355q-34 17-52-5-12-16 2-30 14-12 31 5l27 21M471 355q34 17 52-5 12-16-2-30-14-12-31 5l-27 21" fill="#83d2ef" stroke="#54b6dc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="M130 118q18-30 36 0 18 30 36 0" fill="none" stroke="#7ccce8" stroke-width="7" stroke-linecap="round"/>
- <path d="m490 116 9 20 22 2-17 15 5 22-19-12-19 12 5-22-17-15 22-2Z" fill="#f7d98b" stroke="#e8bd68" stroke-width="3" stroke-linejoin="round"/>
- <path d="m104 265 6 13 14 1-11 10 3 14-12-7-12 7 3-14-11-10 14-1Z" fill="#a5e4ef"/>
- <circle cx="523" cy="265" r="7" fill="#f2c9d6"/><circle cx="143" cy="390" r="6" fill="#f2c9d6"/>
- <path d="M486 365q36-17 64 5" fill="none" stroke="#9bd8e9" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
+ <linearGradient id="drop" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#e3fbff"/><stop offset=".58" stop-color="#9cdef0"/><stop offset="1" stop-color="#65bfdc"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#79b7c8" flood-opacity=".18"/></filter>
+</defs>
+<!-- papel de fondo y trazos sueltos -->
+<path d="M84 375C52 282 105 105 254 68c132-33 317-5 398 93 83 101 27 261-89 294-139 40-421 25-479-80Z" fill="#dff4f8"/>
+<path d="M112 364c-23-76 12-185 84-236M617 112c48 51 65 114 54 169" fill="none" stroke="#a8dce8" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 12"/>
+<!-- tarjetas flotantes -->
+<g filter="url(#shadow)">
+ <path d="M78 150q0-15 16-15h150q16 0 16 16v82q0 15-16 15H94q-16 0-16-15Z" fill="#fff" stroke="#c7e8ef" stroke-width="3"/>
+ <circle cx="110" cy="174" r="12" fill="#bce9f2"/><path d="M134 171h91M134 187h69" stroke="#9bbdca" stroke-width="6" stroke-linecap="round"/>
+ <path d="M508 65q0-14 15-14h157q15 0 15 14v88q0 14-15 14H523q-15 0-15-14Z" fill="#fff" stroke="#c7e8ef" stroke-width="3"/>
+ <path d="M537 91h107M537 108h80" stroke="#a5c5d0" stroke-width="6" stroke-linecap="round"/>
+ <path d="M554 132q16-18 32 0 16-18 32 0" fill="none" stroke="#f0a2b4" stroke-width="6" stroke-linecap="round"/>
+ <path d="M548 304q0-13 14-13h128q14 0 14 13v70q0 13-14 13H562q-14 0-14-13Z" fill="#fff" stroke="#c7e8ef" stroke-width="3"/>
+ <circle cx="578" cy="339" r="10" fill="#c9ed8e"/><path d="M601 335h78M601 351h53" stroke="#a5c5d0" stroke-width="6" stroke-linecap="round"/>
+</g>
+<!-- pequeña estrella y corazón dibujados -->
+<path d="m300 61 9 20 22 2-17 15 5 22-19-12-19 12 5-22-17-15 22-2Z" fill="#f6d78d" stroke="#e4bc6e" stroke-width="3" stroke-linejoin="round"/>
+<path d="M435 75c-17-22-48 1-1 39 47-38 16-61 1-39Z" fill="#f2b1c0" stroke="#df91a5" stroke-width="3"/>
+<!-- gotita protagonista -->
+<g filter="url(#shadow)">
+ <path d="M367 91c-66 81-133 150-133 221a133 133 0 0 0 266 0c0-71-67-140-133-221Z" fill="url(#drop)" stroke="#54b3d2" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M300 217c-14 25-23 52-24 78" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" opacity=".78"/>
+ <path d="M324 289q14-18 28 0M382 289q14-18 28 0" fill="none" stroke="#285d72" stroke-width="8" stroke-linecap="round"/>
+ <path d="M344 322q24 25 48 0" fill="none" stroke="#285d72" stroke-width="8" stroke-linecap="round"/>
+ <ellipse cx="310" cy="318" rx="13" ry="8" fill="#f09eb1"/><ellipse cx="426" cy="318" rx="13" ry="8" fill="#f09eb1"/>
+ <path d="M239 348q-28 15-42-3-9-12 2-23 11-10 25 4l20 16M494 348q28 15 42-3 9-12-2-23-11-10-25 4l-20 16" fill="#8ed3e7" stroke="#54b3d2" stroke-width="4" stroke-linecap="round"/>
+</g>
+<!-- suelo, planta y pequeños detalles cotidianos -->
+<path d="M182 420q185 25 382-2" fill="none" stroke="#9cced9" stroke-width="4" stroke-linecap="round"/>
+<path d="M155 408h48l-7 42h-34Z" fill="#f4c1a8" stroke="#d99e88" stroke-width="3"/>
+<path d="M179 409c-20-38-6-57 8-61 9 19 8 37-8 61Zm2-2c-4-38 16-54 31-51 0 21-10 39-31 51Zm-4-1c-30-17-32-37-22-49 17 10 25 26 22 49Z" fill="#9bcf91" stroke="#76b67c" stroke-width="3" stroke-linejoin="round"/>
+<path d="m632 224 7 14 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2Z" fill="#c9ed8e"/>
+<circle cx="112" cy="293" r="7" fill="#f0a5b8"/><circle cx="671" cy="425" r="6" fill="#f0a5b8"/>
+<path d="M89 300q-18 12-20 31M682 195q20 9 23 26" fill="none" stroke="#79c6db" stroke-width="4" stroke-linecap="round"/>
 </svg>
