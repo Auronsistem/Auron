@@ -86,3 +86,69 @@ dialog{background:#101d30!important;border:1px solid #3b506b!important;border-ra
 .hero-sticker-one{color:#5cb8d8!important}
 .hero-sticker-two{background:#bcecf5!important;color:#24566d!important;box-shadow:3px 3px 0 #91cadb!important}
 @media(max-width:650px){.hero{box-shadow:5px 6px 0 #b9dce9!important}}
+
+
+/* SPLASH HOME — interfaz completa inspirada en el boceto celeste */
+:root{
+ --bg:#edf8fc;--panel:#ffffff;--panel-light:#e4f5fb;--text:#24485b;--muted:#668596;
+ --primary:#54b9dc;--cyan:#65c7e5;--border:#d2eaf2;--splash-lime:#c9ee82;--splash-coral:#f3a6b8;
+}
+html,body{background:#edf8fc!important;color:#24485b!important}
+body{background-image:radial-gradient(ellipse at 78% 3%,#d8f2fb 0,transparent 34rem),radial-gradient(ellipse at 0 82%,#e2f5fa 0,transparent 30rem)!important}
+.topbar{background:#f8fdffed!important;border-bottom:1px solid #d5edf5!important;box-shadow:0 5px 22px #7bb8ca18!important;backdrop-filter:blur(14px)!important}
+.brand{color:#28566c!important}
+.brand b{background:#c9ee82!important;color:#31566a!important}
+.sidebar{background:#f8fdff!important;border-right:1px solid #d6ebf2!important;box-shadow:5px 0 24px #8bbdca12!important}
+.sidebar-search-wrap{background:#edf8fc!important;border:1px solid #d4eaf2!important}
+.sidebar-search-wrap input{color:#31566a!important}
+.sidebar-search-hint,.sidebar-group-title{color:#7695a4!important}
+.side-link{color:#527487!important}
+.side-link span{background:#e5f5fa!important;color:#55b4d3!important}
+.side-link:hover{background:#e9f7fb!important;border-color:#d3edf4!important}
+.side-link.active{background:#c9eff8!important;border-color:#b7e5f2!important;color:#24536a!important;box-shadow:3px 3px 0 #c2e7f0!important}
+.side-link.active span{background:#aee2f0!important;color:#285b70!important}
+#main-content{max-width:1600px!important}
+.hero{background:linear-gradient(115deg,#f9feff 0%,#e6f7fc 55%,#d9f2fa 100%)!important;border:1px solid #c9e8f1!important;box-shadow:9px 9px 0 #cce9f1!important}
+.hero:before{border-color:#74c8e044!important;box-shadow:0 0 0 22px #74c8e014,0 0 0 46px #74c8e00c,0 0 0 70px #74c8e006!important}
+.hero:after{background:#c7edb2!important;opacity:.6!important}
+.hero .eyebrow{color:#54a9c8!important}
+.hero h1{color:#28536a!important}
+.hero h1 span{color:#4aaed1!important}
+.hero .muted{color:#668596!important}
+.hero-cta{background:#c9ee82!important;color:#31566a!important;border:1px solid #b6df6e!important;box-shadow:4px 4px 0 #a6d26a!important}
+.hero-cta:hover{box-shadow:2px 2px 0 #a6d26a!important}
+.hero-sticker-one{color:#58b8d9!important}
+.hero-sticker-two{background:#c9ee82!important;color:#31566a!important;box-shadow:3px 3px 0 #a6d26a!important}
+.section{scroll-margin-top:100px!important}
+.section h2{color:#28536a!important}
+.section-head h2:after{background:#c9ee82!important}
+.section .eyebrow,.eyebrow{color:#5baac5!important}
+.video-card,.short-card,.marketplace-card,.friend-card,.conversation-item,.status-story-card,
+.content-panel,.conversation-panel,.chat-panel,.status-compose,.status-feed-wrap,.status-stories-panel,.module-coming-soon,.settings-request-inbox{
+ background:#fff!important;border:1px solid #d7ebf2!important;box-shadow:0 7px 24px #78afc018!important;color:#31566a!important
+}
+.button{background:#c9ee82!important;color:#31566a!important;border-color:#b6df6e!important;box-shadow:2px 3px 0 #a6d26a!important}
+.button-outline{background:#f3fbfe!important;color:#4b9fbe!important;border:1px solid #cce8f1!important;box-shadow:none!important}
+input,textarea,select{background:#fbfeff!important;color:#31566a!important;border:1px solid #d2e8f0!important}
+input::placeholder,textarea::placeholder{color:#8aa6b3!important}
+input:focus,textarea:focus,select:focus{border-color:#75c8e1!important;box-shadow:0 0 0 3px #75c8e126!important}
+#auth-dialog.auth-dialog{background:#fff!important;border-color:#d2e8f0!important}
+#auth-dialog .auth-brand-panel{background:linear-gradient(145deg,#dff5fb,#c9edf7)!important}
+#auth-dialog .auth-form-panel{background:#fff!important}
+.splash-home-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:15px!important;margin:30px 0 4px!important}
+.splash-home-tile{min-height:106px!important;display:flex!important;align-items:center!important;gap:13px!important;padding:17px!important;border:1px solid #d1eaf2!important;border-radius:17px 8px 17px 8px!important;background:linear-gradient(145deg,#fff,#f2fbfe)!important;box-shadow:0 6px 18px #78afc018!important;text-decoration:none!important;color:#31566a!important;transition:transform .18s,box-shadow .18s,border-color .18s!important}
+.splash-home-tile:hover{transform:translateY(-3px)!important;border-color:#9bd8e9!important;box-shadow:0 11px 23px #78afc02a!important}
+.splash-tile-icon{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;border-radius:14px 7px 14px 7px!important;background:#e1f5fb!important;color:#55b4d3!important;font-size:23px!important}
+.splash-home-states .splash-tile-icon{background:#eef8dd!important;color:#83ad4b!important}
+.splash-home-market .splash-tile-icon{background:#fff0f3!important;color:#d88da3!important}
+.splash-tile-copy{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+.splash-tile-copy strong{font-size:14px!important;font-weight:850!important;color:#31566a!important}
+.splash-tile-copy small{font-size:11px!important;color:#7896a4!important;line-height:1.35!important}
+.splash-tile-arrow{margin-left:auto!important;color:#80b9cb!important;font-size:18px!important}
+.conversation-heading,.chat-header{background:#f5fbfd!important;border-color:#d8edf3!important}
+.message-list{background:#f8fdff!important}
+.message-form{background:#fff!important;border-top:1px solid #d9edf3!important}
+.chat-empty{color:#426d80!important}
+.chat-empty .large-icon{background:#e3f6fb!important;color:#60b8d5!important}
+@media(max-width:1050px){.splash-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:650px){.splash-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:20px 0!important}.splash-home-tile{min-height:88px!important;padding:11px!important;gap:9px!important}.splash-tile-icon{flex-basis:36px!important;width:36px!important;height:36px!important;font-size:19px!important}.splash-tile-copy strong{font-size:12px!important}.splash-tile-copy small{font-size:10px!important}.splash-tile-arrow{font-size:15px!important}}
