@@ -1859,6 +1859,8 @@ $("#mobile-upload")?.addEventListener("click", openUpload);
 $("#videos-publish-open")?.addEventListener("click", openUpload);
 
 uploadForm?.addEventListener("submit", async (event) => {
+  if (uploadForm.dataset.splashUploading === "true") { event.preventDefault(); return; }
+  uploadForm.dataset.splashUploading = "true";
   event.preventDefault();
 
   const message = $("#upload-message");
@@ -1962,43 +1964,46 @@ uploadForm?.addEventListener("submit", async (event) => {
     );
   } finally {
     if (button) button.disabled = false;
+    uploadForm.dataset.splashUploading = "false";
   }
 });
 
+let splashVideoLoadGeneration = 0;
 // CARGAR PUBLICACIONES DE VIDEO DE LA COMUNIDAD
 async function loadVideos() {
   const videoGrid = $("#video-grid");
   if (!videoGrid || !currentUser) return;
-
+  const generation = ++splashVideoLoadGeneration;
   stopPlayer();
   videoGrid.replaceChildren();
-
   const { data, error } = await supabase
     .from("videos")
     .select("*")
     .eq("video_type", "video")
     .order("created_at", { ascending: false });
-
+  if (generation !== splashVideoLoadGeneration) return;
   if (error) {
     showEmpty(videoGrid, "No se pudieron cargar las publicaciones.");
     console.error("Error al cargar publicaciones:", error);
     return;
   }
-
   const maxMaturity = parentalStatus.supervised ? Number(parentalStatus.maturity_level || 0) : 3;
-  const visible = (data || []).filter((video) =>
-    Number(video.maturity_level || 0) <= maxMaturity &&
-    ((video.status === "approved" && video.published === true) || video.user_id === currentUser.id)
-  );
-
-  if (!visible.length) {
+  const visible = data || [];
+  const unique = new Map();
+  for (const video of visible) {
+    if (Number(video.maturity_level || 0) > maxMaturity) continue;
+    if (!((video.status === "approved" && video.published === true) || video.user_id === currentUser.id)) continue;
+    const key = video.id || video.storage_path;
+    if (key && !unique.has(key)) unique.set(key, video);
+  }
+  if (!unique.size) {
     showEmpty(videoGrid, "Todavía no hay videos publicados. ¡Puedes compartir el primero!");
     return;
   }
-
-  for (const video of visible) {
+  for (const video of unique.values()) {
     const card = await createVideoCard(video, false);
-    if (card) videoGrid.append(card);
+    if (generation !== splashVideoLoadGeneration) return;
+    if (card && !videoGrid.querySelector('[data-video-id="' + video.id + '"]')) videoGrid.append(card);
   }
 }
 
@@ -5166,7 +5171,7 @@ function updateAccountSecuritySummary() {
 }
 async function loadCurrentProfile() {
   if (!currentUser) { currentProfile = null; updateHeader(); return; }
-  const {data,error} = await supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id",currentUser.id).maybeSingle();
+  const {data,error} = await supabase.from("profiles").select("id, username, display_name, avatar_url, channel_name, channel_avatar_url").eq("id",currentUser.id).maybeSingle();
   if (error) { console.warn("No se pudo cargar el perfil:",error); currentProfile={id:currentUser.id,avatar_url:currentUser.user_metadata?.avatar_url||null}; }
   else currentProfile=data||{id:currentUser.id,avatar_url:currentUser.user_metadata?.avatar_url||null};
   const preview=$("#profile-settings-preview"); if(preview) renderAvatar(preview,currentProfile,"profile-settings-avatar");
@@ -5182,7 +5187,7 @@ async function loadCurrentProfile() {
 async function fetchProfiles(ids) {
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return new Map();
-  const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", unique);
+  const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, channel_name, channel_avatar_url").in("id", unique);
   if (error) { console.error("No se pudieron cargar perfiles:", error); return new Map(); }
   return new Map((data || []).map(profile => [profile.id, profile]));
 }
@@ -5225,7 +5230,7 @@ async function searchPeople(query) {
   const clean = query.trim(); peopleResults.replaceChildren();
   if (clean.length < 2) { peopleResults.hidden = true; return; }
   const safeQuery = clean.replace(/[%,()]/g, "").replace(/[_]/g, "");
-  const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url")
+  const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, channel_name, channel_avatar_url")
     .neq("id", currentUser.id).ilike("username", "%" + safeQuery + "%")
     .order("username").limit(12);
   peopleResults.hidden = false;
@@ -6702,7 +6707,7 @@ async function searchGroupMembers(query) {
   const safeQuery = clean.replace(/[%,()_.]/g, "").replace(/,/g, "");
   if (!safeQuery) { groupMemberResults.hidden = true; return; }
   const pattern = "%" + safeQuery + "%";
-  const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url")
+  const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, channel_name, channel_avatar_url")
     .neq("id", currentUser.id)
     .or("username.ilike." + pattern + ",display_name.ilike." + pattern)
     .order("username").limit(50);
@@ -8450,4 +8455,370 @@ $("#marketplace-pending-list")?.addEventListener("click", event => {
 });
 $("#marketplace-product-content")?.addEventListener("submit", event => {
   if (event.target?.id === "marketplace-review-form") void submitMarketplaceReview(event);
+});
+
+
+// SPLASH: canales públicos, likes, comentarios y búsqueda de videos.
+let splashChannelPreviousVisibility = null;
+let splashVideoSearchTimer = null;
+let splashVideoSearchGeneration = 0;
+
+function splashChannelTitle(profile) {
+  return String(profile?.channel_name || profile?.display_name || profile?.username || "Canal de SPLASH").trim();
+}
+
+function splashSetChannelAvatar(host, profile, className) {
+  if (!host) return;
+  host.replaceChildren();
+  host.className = className;
+  const src = profile?.channel_avatar_url || profile?.avatar_url || "";
+  if (src) {
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = "";
+    image.loading = "lazy";
+    host.append(image);
+  } else {
+    host.textContent = "◉";
+  }
+}
+
+async function splashRefreshLikeState(videoId, likeButton) {
+  const [countResult, ownResult] = await Promise.all([
+    supabase.from("video_likes").select("id", { count: "exact", head: true }).eq("video_id", videoId),
+    supabase.from("video_likes").select("id").eq("video_id", videoId).eq("user_id", currentUser.id).maybeSingle()
+  ]);
+  if (countResult.error) console.warn("No se pudo consultar el contador de likes:", countResult.error);
+  if (ownResult.error) console.warn("No se pudo consultar tu like:", ownResult.error);
+  const count = Number(countResult.count || 0);
+  const liked = Boolean(ownResult.data?.id);
+  likeButton.textContent = (liked ? "♥" : "♡") + " Me gusta · " + count;
+  likeButton.classList.toggle("is-liked", liked);
+  likeButton.setAttribute("aria-pressed", String(liked));
+  return { count, liked };
+}
+
+async function splashLoadVideoComments(videoId, list) {
+  const { data, error } = await supabase.from("video_comments")
+    .select("id,user_id,content,created_at")
+    .eq("video_id", videoId)
+    .order("created_at", { ascending: true })
+    .limit(30);
+  if (error) {
+    list.textContent = "No se pudieron cargar los comentarios.";
+    console.warn("No se pudieron cargar comentarios:", error);
+    return;
+  }
+  list.replaceChildren();
+  if (!data?.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted video-comments-empty";
+    empty.textContent = "Todavía no hay comentarios.";
+    list.append(empty);
+    return;
+  }
+  const profiles = await fetchProfiles(data.map(item => item.user_id));
+  for (const item of data) {
+    const profile = profiles.get(item.user_id);
+    const row = document.createElement("article");
+    row.className = "video-comment";
+    const author = document.createElement("button");
+    author.type = "button";
+    author.className = "video-comment-author";
+    splashSetChannelAvatar(author, profile, "video-comment-avatar");
+    const name = document.createElement("strong");
+    name.textContent = splashChannelTitle(profile);
+    author.append(name);
+    author.addEventListener("click", () => void openPublicChannel(item.user_id));
+    const content = document.createElement("p");
+    content.textContent = item.content;
+    row.append(author, content);
+    list.append(row);
+  }
+}
+
+async function splashAttachVideoSocial(card, video) {
+  if (!card || !video?.id || !video.user_id || card.dataset.splashSocialReady === "true") return;
+  card.dataset.splashSocialReady = "true";
+  card.dataset.videoId = video.id;
+  card.dataset.videoUserId = video.user_id;
+
+  const profiles = await fetchProfiles([video.user_id]);
+  const profile = profiles.get(video.user_id) || { id: video.user_id };
+  const identity = document.createElement("button");
+  identity.type = "button";
+  identity.className = "video-channel-identity";
+  splashSetChannelAvatar(identity, profile, "video-channel-avatar");
+  const identityCopy = document.createElement("span");
+  identityCopy.className = "video-channel-copy";
+  const name = document.createElement("strong");
+  name.textContent = splashChannelTitle(profile);
+  const username = document.createElement("small");
+  username.textContent = profile.username ? "@" + profile.username : "Ver canal";
+  identityCopy.append(name, username);
+  identity.append(identityCopy);
+  identity.addEventListener("click", () => void openPublicChannel(video.user_id));
+  const playButton = card.querySelector(".button.full");
+  if (playButton) card.insertBefore(identity, playButton);
+  else card.append(identity);
+
+  const social = document.createElement("div");
+  social.className = "video-social";
+  const like = document.createElement("button");
+  like.type = "button";
+  like.className = "video-like-button";
+  like.textContent = "♡ Me gusta · 0";
+  like.setAttribute("aria-label", "Dar me gusta a este video");
+  const commentTitle = document.createElement("strong");
+  commentTitle.className = "video-comments-title";
+  commentTitle.textContent = "Comentarios";
+  const comments = document.createElement("div");
+  comments.className = "video-comments-list";
+  const form = document.createElement("form");
+  form.className = "video-comment-form";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = 500;
+  input.placeholder = "Escribe un comentario…";
+  input.setAttribute("aria-label", "Escribe un comentario");
+  const send = document.createElement("button");
+  send.type = "submit";
+  send.className = "button button-outline";
+  send.textContent = "Enviar";
+  form.append(input, send);
+  social.append(like, commentTitle, comments, form);
+  card.append(social);
+
+  like.addEventListener("click", async () => {
+    if (!currentUser) { openAuth(); return; }
+    like.disabled = true;
+    const state = await splashRefreshLikeState(video.id, like);
+    const result = state.liked
+      ? await supabase.from("video_likes").delete().eq("video_id", video.id).eq("user_id", currentUser.id)
+      : await supabase.from("video_likes").insert({ video_id: video.id, user_id: currentUser.id });
+    if (result.error && result.error.code !== "23505") {
+      console.warn("No se pudo actualizar el like:", result.error);
+      showMessage($("#video-search-status"), "No se pudo guardar tu like. Inténtalo de nuevo.", true);
+    }
+    await splashRefreshLikeState(video.id, like);
+    like.disabled = false;
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const content = input.value.trim();
+    if (!content) return;
+    if (!currentUser) { openAuth(); return; }
+    if (content.length > 500) return;
+    send.disabled = true;
+    const { error } = await supabase.from("video_comments").insert({
+      video_id: video.id,
+      user_id: currentUser.id,
+      content
+    });
+    if (error) {
+      console.warn("No se pudo publicar el comentario:", error);
+      showMessage($("#video-search-status"), "No se pudo publicar el comentario. Inténtalo de nuevo.", true);
+    } else {
+      input.value = "";
+      await splashLoadVideoComments(video.id, comments);
+    }
+    send.disabled = false;
+  });
+
+  await Promise.all([
+    splashRefreshLikeState(video.id, like),
+    splashLoadVideoComments(video.id, comments)
+  ]);
+}
+
+const splashOriginalCreateVideoCard = createVideoCard;
+createVideoCard = async function(video, isShort = false) {
+  const card = await splashOriginalCreateVideoCard(video, isShort);
+  if (card && !isShort && video?.video_type === "video") {
+    await splashAttachVideoSocial(card, video);
+  }
+  return card;
+};
+
+async function openPublicChannel(userId) {
+  if (!currentUser) { openAuth(); return; }
+  const view = document.querySelector("#public-channel-view");
+  const grid = document.querySelector("#public-channel-videos");
+  if (!view || !grid) return;
+  if (!splashChannelPreviousVisibility) {
+    splashChannelPreviousVisibility = Array.from(document.querySelector("#main-content").children)
+      .map(element => [element, element.hidden]);
+  }
+  const { data: profile, error: profileError } = await supabase.from("profiles")
+    .select("id,username,display_name,avatar_url,channel_name,channel_avatar_url")
+    .eq("id", userId).maybeSingle();
+  if (profileError || !profile) {
+    showMessage($("#video-search-status"), "No se pudo abrir este canal.");
+    return;
+  }
+  const name = splashChannelTitle(profile);
+  const title = document.querySelector("#public-channel-name");
+  const username = document.querySelector("#public-channel-username");
+  const count = document.querySelector("#public-channel-video-count");
+  if (title) title.textContent = name;
+  if (username) username.textContent = profile.username ? "@" + profile.username : "";
+  const avatar = document.querySelector("#public-channel-avatar");
+  splashSetChannelAvatar(avatar, profile, "public-channel-avatar");
+  grid.replaceChildren();
+  const { data, error } = await supabase.from("videos").select("*")
+    .eq("user_id", userId).eq("video_type", "video")
+    .eq("status", "approved").eq("published", true)
+    .order("created_at", { ascending: false }).limit(100);
+  if (error) {
+    showEmpty(grid, "No se pudieron cargar los videos de este canal.");
+    console.warn("No se pudieron cargar los videos del canal:", error);
+  } else {
+    const maxMaturity = parentalStatus.supervised ? Number(parentalStatus.maturity_level || 0) : 3;
+    const visible = (data || []).filter(video => Number(video.maturity_level || 0) <= maxMaturity);
+    if (count) count.textContent = visible.length + (visible.length === 1 ? " video publicado" : " videos publicados");
+    if (!visible.length) showEmpty(grid, "Este canal todavía no tiene videos públicos.");
+    for (const video of visible) {
+      const card = await createVideoCard(video, false);
+      if (card) grid.append(card);
+    }
+  }
+  for (const [element] of splashChannelPreviousVisibility) element.hidden = element !== view;
+  view.hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function splashClosePublicChannel() {
+  if (!splashChannelPreviousVisibility) return;
+  for (const [element, wasHidden] of splashChannelPreviousVisibility) element.hidden = wasHidden;
+  splashChannelPreviousVisibility = null;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelector("#public-channel-back")?.addEventListener("click", splashClosePublicChannel);
+
+const channelProfileForm = document.querySelector("#channel-profile-form");
+const channelNameInput = document.querySelector("#channel-name-input");
+const channelAvatarFile = document.querySelector("#channel-avatar-file");
+const channelAvatarPreview = document.querySelector("#channel-avatar-preview");
+const channelProfileStatus = document.querySelector("#channel-profile-status");
+
+function splashUpdateChannelEditor() {
+  if (channelNameInput) channelNameInput.value = currentProfile?.channel_name || "";
+  if (channelAvatarPreview) splashSetChannelAvatar(channelAvatarPreview, currentProfile, "channel-avatar-preview");
+}
+const splashOriginalLoadCurrentProfile = loadCurrentProfile;
+loadCurrentProfile = async function() {
+  await splashOriginalLoadCurrentProfile();
+  splashUpdateChannelEditor();
+};
+
+channelAvatarFile?.addEventListener("change", () => {
+  const file = channelAvatarFile.files?.[0];
+  if (!file || !channelAvatarPreview) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    showMessage(channelProfileStatus, "Elige una imagen JPG, PNG o WEBP de máximo 5 MB.", true);
+    channelAvatarFile.value = "";
+    return;
+  }
+  const localUrl = URL.createObjectURL(file);
+  splashSetChannelAvatar(channelAvatarPreview, { channel_avatar_url: localUrl }, "channel-avatar-preview");
+});
+
+channelProfileForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) { openAuth(); return; }
+  const channelName = String(channelNameInput?.value || "").trim();
+  const file = channelAvatarFile?.files?.[0] || null;
+  if (channelName.length < 2 || channelName.length > 40) {
+    showMessage(channelProfileStatus, "El nombre del canal debe tener entre 2 y 40 caracteres.", true);
+    return;
+  }
+  if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+    showMessage(channelProfileStatus, "La foto debe ser JPG, PNG o WEBP y pesar máximo 5 MB.", true);
+    return;
+  }
+  const submit = channelProfileForm.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+  showMessage(channelProfileStatus, "Guardando tu canal…");
+  try {
+    const patch = { id: currentUser.id, channel_name: channelName };
+    if (file) {
+      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const path = currentUser.id + "/" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await supabase.storage.from("channel-avatars")
+        .upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      patch.channel_avatar_url = supabase.storage.from("channel-avatars").getPublicUrl(path).data.publicUrl;
+    }
+    const { error } = await supabase.from("profiles").upsert(patch, { onConflict: "id" });
+    if (error) throw error;
+    currentProfile = { ...(currentProfile || {}), ...patch };
+    splashUpdateChannelEditor();
+    showMessage(channelProfileStatus, "Tu canal se guardó correctamente.");
+    channelProfileForm.reset();
+    splashUpdateChannelEditor();
+  } catch (error) {
+    console.error("No se pudo guardar el canal:", error);
+    showMessage(channelProfileStatus, error?.message || "No se pudo guardar tu canal.", true);
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+});
+
+async function splashSearchVideos() {
+  const input = document.querySelector("#video-search");
+  const grid = document.querySelector("#video-grid");
+  const status = document.querySelector("#video-search-status");
+  if (!input || !grid || !currentUser) return;
+  const term = input.value.trim();
+  const generation = ++splashVideoSearchGeneration;
+  if (!term) {
+    if (status) status.textContent = "";
+    await loadVideos();
+    return;
+  }
+  if (status) status.textContent = "Buscando videos…";
+  grid.replaceChildren();
+  const { data, error } = await supabase.from("videos").select("*")
+    .eq("video_type", "video").eq("status", "approved").eq("published", true)
+    .ilike("title", "%" + term.replace(/[%_]/g, "\\$&") + "%")
+    .order("created_at", { ascending: false }).limit(50);
+  if (generation !== splashVideoSearchGeneration) return;
+  if (error) {
+    if (status) status.textContent = "No se pudo completar la búsqueda.";
+    console.warn("Error al buscar videos:", error);
+    return;
+  }
+  const maxMaturity = parentalStatus.supervised ? Number(parentalStatus.maturity_level || 0) : 3;
+  const unique = new Map();
+  for (const video of data || []) {
+    if (Number(video.maturity_level || 0) <= maxMaturity && !unique.has(video.id)) unique.set(video.id, video);
+  }
+  if (!unique.size) {
+    if (status) status.textContent = "No encontramos videos con ese título.";
+    return;
+  }
+  if (status) status.textContent = unique.size + (unique.size === 1 ? " resultado" : " resultados");
+  for (const video of unique.values()) {
+    const card = await createVideoCard(video, false);
+    if (generation !== splashVideoSearchGeneration) return;
+    if (card && !grid.querySelector('[data-video-id="' + video.id + '"]')) grid.append(card);
+  }
+}
+
+document.querySelector("#video-search")?.addEventListener("input", () => {
+  if (splashVideoSearchTimer) window.clearTimeout(splashVideoSearchTimer);
+  splashVideoSearchTimer = window.setTimeout(() => {
+    splashVideoSearchTimer = null;
+    void splashSearchVideos();
+  }, 280);
+});
+document.querySelector("#video-search")?.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    if (splashVideoSearchTimer) window.clearTimeout(splashVideoSearchTimer);
+    splashVideoSearchTimer = null;
+    void splashSearchVideos();
+  }
 });
