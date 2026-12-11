@@ -1725,6 +1725,121 @@ function slugifyVideoFolderName(value) {
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "mi-carpeta";
 }
 
+// Grabación directa de videos con cámara para publicaciones de SPLASH.
+let splashUploadCameraStream = null;
+let splashUploadRecorder = null;
+let splashUploadChunks = [];
+let splashUploadPreviewUrl = "";
+
+function stopSplashUploadCamera() {
+  if (splashUploadRecorder && splashUploadRecorder.state !== "inactive") {
+    try { splashUploadRecorder.stop(); } catch (_) {}
+  }
+  if (splashUploadCameraStream) {
+    splashUploadCameraStream.getTracks().forEach(track => track.stop());
+    splashUploadCameraStream = null;
+  }
+  const preview = $("#upload-record-preview");
+  if (preview) preview.srcObject = null;
+}
+
+function setSplashRecorderStatus(message, isError = false) {
+  const status = $("#record-video-status");
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle("is-error", Boolean(isError));
+}
+
+async function startSplashUploadRecording() {
+  const button = $("#record-video-button");
+  const label = $("#record-video-label");
+  const preview = $("#upload-record-preview");
+  const fileInput = $("#upload-file");
+  if (!currentUser) {
+    setSplashRecorderStatus("Inicia sesión para grabar y publicar.", true);
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    setSplashRecorderStatus("Tu navegador no permite grabar aquí. Actualiza Chrome o Edge y usa Splash mediante HTTPS.", true);
+    return;
+  }
+  try {
+    setSplashRecorderStatus("Solicitando permiso para usar la cámara…");
+    splashUploadCameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: true
+    });
+    preview.srcObject = splashUploadCameraStream;
+    preview.hidden = false;
+    preview.muted = true;
+    preview.playsInline = true;
+    await preview.play();
+
+    const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
+      .find(type => MediaRecorder.isTypeSupported(type));
+    splashUploadRecorder = mimeType
+      ? new MediaRecorder(splashUploadCameraStream, { mimeType })
+      : new MediaRecorder(splashUploadCameraStream);
+    splashUploadChunks = [];
+    splashUploadRecorder.addEventListener("dataavailable", event => {
+      if (event.data?.size) splashUploadChunks.push(event.data);
+    });
+    splashUploadRecorder.addEventListener("stop", () => {
+      const actualType = splashUploadRecorder?.mimeType || mimeType || "video/webm";
+      const blob = new Blob(splashUploadChunks, { type: actualType });
+      const extension = actualType.toLowerCase().includes("mp4") ? "mp4" : "webm";
+      const file = new File([blob], "splash-grabacion-" + Date.now() + "." + extension, {
+        type: extension === "mp4" ? "video/mp4" : "video/webm",
+        lastModified: Date.now()
+      });
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files = transfer.files;
+        fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+      } catch (error) {
+        setSplashRecorderStatus("No se pudo adjuntar la grabación. Prueba con otro navegador.", true);
+        console.warn("SPLASH: no se pudo adjuntar el video grabado:", error);
+        return;
+      }
+      if (splashUploadPreviewUrl) URL.revokeObjectURL(splashUploadPreviewUrl);
+      splashUploadPreviewUrl = URL.createObjectURL(file);
+      preview.srcObject = null;
+      preview.src = splashUploadPreviewUrl;
+      preview.controls = true;
+      preview.muted = false;
+      preview.load();
+      if (splashUploadCameraStream) {
+        splashUploadCameraStream.getTracks().forEach(track => track.stop());
+        splashUploadCameraStream = null;
+      }
+      button.classList.remove("is-recording");
+      label.textContent = "Grabar otra vez";
+      setSplashRecorderStatus("Grabación lista. Puedes verla arriba y luego pulsar «Publicar ahora».");
+    });
+    splashUploadRecorder.start(250);
+    button.classList.add("is-recording");
+    label.textContent = "Detener grabación";
+    setSplashRecorderStatus("Grabando… Pulsa el botón rojo para terminar.");
+  } catch (error) {
+    stopSplashUploadCamera();
+    button.classList.remove("is-recording");
+    label.textContent = "Grabar con cámara";
+    setSplashRecorderStatus(error?.name === "NotAllowedError"
+      ? "No diste permiso para usar la cámara o el micrófono."
+      : (error?.message || "No se pudo iniciar la grabación."), true);
+  }
+}
+
+$("#record-video-button")?.addEventListener("click", () => {
+  if (splashUploadRecorder && splashUploadRecorder.state === "recording") {
+    splashUploadRecorder.stop();
+    return;
+  }
+  void startSplashUploadRecording();
+});
+uploadDialog?.addEventListener("close", stopSplashUploadCamera);
+
 // PUBLICAR
 function openUpload() {
   if (!currentUser) {
@@ -1817,6 +1932,21 @@ uploadForm?.addEventListener("submit", async (event) => {
     }
 
     uploadForm.reset();
+    stopSplashUploadCamera();
+    const recordPreview = $("#upload-record-preview");
+    if (recordPreview) {
+      recordPreview.hidden = true;
+      recordPreview.removeAttribute("src");
+      recordPreview.controls = false;
+    }
+    if (splashUploadPreviewUrl) {
+      URL.revokeObjectURL(splashUploadPreviewUrl);
+      splashUploadPreviewUrl = "";
+    }
+    const recordButton = $("#record-video-button");
+    if (recordButton) recordButton.classList.remove("is-recording");
+    if ($("#record-video-label")) $("#record-video-label").textContent = "Grabar con cámara";
+    setSplashRecorderStatus("Pulsa el círculo rojo para empezar a grabar.");
 
     showMessage(
       message,
