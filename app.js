@@ -5663,8 +5663,10 @@ function setMessagePickerTab(tab) {
   if (tab === "sticker") loadSavedStickerGrid().catch(error => console.warn("No se pudieron cargar tus stickers:", error));
 }
 
+let splashChatSendInFlight = false;
 async function sendChatBody(body, target = currentChatTarget()) {
-  if (!currentUser || !target || !body) return false;
+  if (!currentUser || !target || !body || splashChatSendInFlight) return false;
+  splashChatSendInFlight = true;
   const sendButton = messageForm?.querySelector('button[type="submit"]');
   if (sendButton) sendButton.disabled = true;
   showMessage($("#message-status"), "Enviando...");
@@ -5701,6 +5703,7 @@ async function sendChatBody(body, target = currentChatTarget()) {
     showMessage($("#message-status"), error?.message || "No se pudo enviar. Intenta otra vez.", true);
     return false;
   } finally {
+    splashChatSendInFlight = false;
     if (sendButton) sendButton.disabled = false;
   }
 }
