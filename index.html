@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./icons/aureon.svg?v=4">
   <title>Splash</title>
   <meta name="description" content="Splash: conecta, comparte y descubre.">
-  <link rel="stylesheet" href="styles.css?v=66">
+  <link rel="stylesheet" href="styles.css?v=67">
   <link rel="icon" href="./icons/banano-estudio.svg?v=2">
 </head>
 <body>
@@ -167,9 +167,33 @@
         <button id="videos-publish-open" class="button" type="button">＋ Publicar video</button>
       </div>
 
+      <div class="video-search-toolbar">
+        <label class="sr-only" for="video-search">Buscar videos por título</label>
+        <input id="video-search" type="search" maxlength="100" placeholder="Buscar videos por título… Ej. Las primas" autocomplete="off">
+        <span aria-hidden="true">⌕</span>
+      </div>
+      <p id="video-search-status" class="muted video-search-status" aria-live="polite"></p>
       <div class="video-grid" id="video-grid">
         <p class="muted">Los videos aparecerán aquí cuando se conecte el catálogo.</p>
       </div>
+    </section>
+
+    <!-- CANAL PÚBLICO DE CREADOR -->
+    <section class="section public-channel-view" id="public-channel-view" hidden>
+      <div class="public-channel-toolbar">
+        <button id="public-channel-back" class="button button-outline" type="button">← Volver</button>
+        <span class="eyebrow">CANAL DE SPLASH</span>
+      </div>
+      <div class="public-channel-header">
+        <span id="public-channel-avatar" class="public-channel-avatar" aria-hidden="true">◉</span>
+        <div class="public-channel-copy">
+          <h2 id="public-channel-name">Canal</h2>
+          <p id="public-channel-username" class="muted"></p>
+          <p id="public-channel-video-count" class="muted"></p>
+        </div>
+      </div>
+      <h3 class="public-channel-section-title">Videos publicados</h3>
+      <div id="public-channel-videos" class="video-grid"></div>
     </section>
 
     <!-- MERCADO -->
@@ -335,10 +359,22 @@
         <button id="enable-call-notifications" class="button" type="button">Activar notificaciones</button>
         <p id="call-notification-status" class="notice" aria-live="polite"></p>
       </div>
-      <div class="content-panel">
-        <span class="large-icon">◉</span>
+      <div class="content-panel splash-channel-edit-panel">
+        <p class="eyebrow">PERSONALIZA TU ESPACIO</p>
         <h3>Tu canal de SPLASH</h3>
-        <p class="muted">Aquí aparecerán tu perfil y tus publicaciones.</p>
+        <p class="muted">Elige cómo aparecerás debajo de tus videos. Las personas podrán tocar tu foto o nombre para visitar tu canal.</p>
+        <form id="channel-profile-form" class="channel-profile-form">
+          <label for="channel-name-input">Nombre de tu canal</label>
+          <input id="channel-name-input" type="text" maxlength="40" minlength="2" placeholder="Ej. Mi mundo" required>
+          <label for="channel-avatar-file">Foto de tu canal</label>
+          <div class="channel-avatar-editor">
+            <span id="channel-avatar-preview" class="channel-avatar-preview" aria-hidden="true">◉</span>
+            <input id="channel-avatar-file" type="file" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <p class="muted">JPG, PNG o WEBP · máximo 5 MB. Esta foto es independiente de tu foto de perfil general.</p>
+          <button class="button" type="submit">Guardar mi canal</button>
+          <p id="channel-profile-status" class="notice" aria-live="polite"></p>
+        </form>
       </div>
       <div class="content-panel translation-settings" id="translation-settings">
         <p class="eyebrow">PREFERENCIAS DE TU CUENTA</p>
@@ -872,6 +908,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=137"></script>
+  <script type="module" src="app.js?v=138"></script>
 </body>
 </html>
