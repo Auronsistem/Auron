@@ -3644,3 +3644,13 @@ dialog::backdrop{background:#25133f66!important;backdrop-filter:blur(5px)!import
  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 /* Banano loader deliberately untouched. */
+
+/* Gestión privada de videos: opciones visibles solo al propietario */
+.video-card{position:relative}
+.video-owner-actions{position:absolute;top:10px;right:10px;z-index:5}
+.video-owner-actions>summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.96);color:#294b65;border:1px solid #d9e5ef;box-shadow:0 3px 12px rgba(26,54,82,.12);font-size:24px;font-weight:800}
+.video-owner-actions>summary::-webkit-details-marker{display:none}
+.video-owner-menu{position:absolute;right:0;top:42px;min-width:155px;padding:6px;background:#fff;border:1px solid #dce6ef;border-radius:12px;box-shadow:0 10px 28px rgba(22,48,72,.16);display:grid;gap:4px}
+.video-owner-menu button{border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:8px;color:#24445d;cursor:pointer}
+.video-owner-menu button:hover{background:#edf6fb}
+.video-owner-menu button.danger{color:#bd3d50}
