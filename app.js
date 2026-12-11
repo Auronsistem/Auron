@@ -8531,9 +8531,15 @@ async function splashRefreshChannelSubscriptionState(channelId, button, countNod
   const count = Number(countResult.count || 0);
   const subscribed = Boolean(ownResult.data?.subscriber_id);
   if (button) {
-    button.textContent = channelId === currentUser.id ? "Tu canal" : subscribed ? "✓ Suscrito" : "Suscribirse";
+    const formattedCount = count.toLocaleString("es-PE");
+    button.textContent = channelId === currentUser.id
+      ? "Tu canal · " + formattedCount
+      : (subscribed ? "✓ Suscrito · " : "Suscribirse · ") + formattedCount;
     button.classList.toggle("is-subscribed", subscribed);
     button.setAttribute("aria-pressed", String(subscribed));
+    button.setAttribute("aria-label", channelId === currentUser.id
+      ? "Tu canal, " + formattedCount + " suscriptores"
+      : (subscribed ? "Cancelar suscripción" : "Suscribirse") + ", " + formattedCount + " suscriptores");
     button.disabled = channelId === currentUser.id;
     button.hidden = false;
   }
@@ -8629,7 +8635,11 @@ async function splashAttachVideoSocial(card, video) {
   subscriberCount.className = "video-channel-subscriber-count";
   identityCopy.append(name, subscriberCount);
   identity.append(identityAvatar, identityCopy);
-  identity.addEventListener("click", () => void openPublicChannel(video.user_id));
+  identity.addEventListener("click", () => {
+    // Cierra primero el reproductor para que el canal ocupe toda la pantalla.
+    if (playerDialog?.open) playerDialog.close();
+    void openPublicChannel(video.user_id);
+  });
   const playButton = card.querySelector(".button.full");
   if (playButton) card.insertBefore(identity, playButton);
   else card.append(identity);
@@ -8640,6 +8650,7 @@ async function splashAttachVideoSocial(card, video) {
   subscribe.type = "button";
   subscribe.className = "video-subscribe-button";
   subscribe.textContent = "Suscribirse";
+  subscribe.dataset.channelId = video.user_id;
   const like = document.createElement("button");
   like.type = "button";
   like.className = "video-like-button";
@@ -8664,7 +8675,8 @@ async function splashAttachVideoSocial(card, video) {
   form.append(input, send);
   const socialActions = document.createElement("div");
   socialActions.className = "video-social-actions";
-  socialActions.append(subscribe, like);
+  // El botón de suscripción queda junto al Like, como en un reproductor social.
+  socialActions.append(like, subscribe);
   social.append(socialActions, commentTitle, comments, form);
   card.append(social);
 
