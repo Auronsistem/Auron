@@ -1697,8 +1697,6 @@ async function updateSession(session) {
     clearMessaging();
     createLockScreen();
     $("#video-grid")?.replaceChildren();
-    $("#shorts-grid")?.replaceChildren();
-    shortsQueue = [];
     await refreshParentalState();
   }
 }
@@ -1738,6 +1736,7 @@ function openUpload() {
 
 $("#open-upload")?.addEventListener("click", openUpload);
 $("#mobile-upload")?.addEventListener("click", openUpload);
+$("#videos-publish-open")?.addEventListener("click", openUpload);
 
 uploadForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -2261,10 +2260,8 @@ function showSection(sectionName) {
     home: "#inicio",
     inicio: "#inicio",
     videos: "#videos",
-    youtube: "#youtube",
     mensajes: "#mensajes",
     estados: "#estados",
-    shorts: "#shorts",
     cuenta: "#cuenta",
     configuracion: "#configuracion",
     marketplace: "#marketplace",
