@@ -8475,14 +8475,16 @@ let splashVideoSearchTimer = null;
 let splashVideoSearchGeneration = 0;
 
 function splashChannelTitle(profile) {
-  return String(profile?.channel_name || profile?.display_name || profile?.username || "Canal de SPLASH").trim();
+  const chosenName = String(profile?.channel_name || "").trim();
+  return chosenName || "Canal de SPLASH";
 }
 
 function splashSetChannelAvatar(host, profile, className) {
   if (!host) return;
   host.replaceChildren();
   host.className = className;
-  const src = profile?.channel_avatar_url || profile?.avatar_url || "";
+  // La identidad del canal es independiente del avatar personal de la cuenta.
+  const src = String(profile?.channel_avatar_url || "").trim();
   if (src) {
     const image = document.createElement("img");
     image.src = src;
@@ -8490,7 +8492,8 @@ function splashSetChannelAvatar(host, profile, className) {
     image.loading = "lazy";
     host.append(image);
   } else {
-    host.textContent = "◉";
+    const channelName = splashChannelTitle(profile);
+    host.textContent = channelName === "Canal de SPLASH" ? "S" : channelName.charAt(0).toLocaleUpperCase("es");
   }
 }
 
@@ -8608,11 +8611,9 @@ async function splashAttachVideoSocial(card, video) {
   identityCopy.className = "video-channel-copy";
   const name = document.createElement("strong");
   name.textContent = splashChannelTitle(profile);
-  const username = document.createElement("small");
-  username.textContent = profile.username ? "@" + profile.username : "Ver canal";
   const subscriberCount = document.createElement("small");
   subscriberCount.className = "video-channel-subscriber-count";
-  identityCopy.append(name, username, subscriberCount);
+  identityCopy.append(name, subscriberCount);
   identity.append(identityAvatar, identityCopy);
   identity.addEventListener("click", () => void openPublicChannel(video.user_id));
   const playButton = card.querySelector(".button.full");
@@ -8731,7 +8732,7 @@ async function openPublicChannel(userId) {
   const username = document.querySelector("#public-channel-username");
   const count = document.querySelector("#public-channel-video-count");
   if (title) title.textContent = name;
-  if (username) username.textContent = profile.username ? "@" + profile.username : "";
+  if (username) username.textContent = "";
   const channelCopy = document.querySelector(".public-channel-copy");
   let subscriberCount = document.querySelector("#public-channel-subscriber-count");
   if (!subscriberCount && channelCopy) {
