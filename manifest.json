@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f5fbff",
-  "theme_color": "#f5fbff",
+  "background_color": "#f7f4ff",
+  "theme_color": "#f7f4ff",
   "icons": [
     {
       "src": "./icons/aureon.svg?v=4",
