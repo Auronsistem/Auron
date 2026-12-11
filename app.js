@@ -2103,12 +2103,12 @@ async function createVideoCard(video, isShort = false) {
   play.textContent = "▶ Ver video";
 
   play.addEventListener("click", () => {
-    openUploadedVideo(signedUrl, video.title, false);
+    openUploadedVideo(signedUrl, video.title, false, video);
   });
 
   preview.style.cursor = "pointer";
   preview.addEventListener("click", () => {
-    openUploadedVideo(signedUrl, video.title, false);
+    openUploadedVideo(signedUrl, video.title, false, video);
   });
 
   info.append(heading, status);
@@ -2304,7 +2304,7 @@ function openShortAt(index) {
 }
 
 // REPRODUCTOR DE VIDEOS NORMALES
-function openUploadedVideo(url, title, isShort = false) {
+function openUploadedVideo(url, title, isShort = false, video = null) {
   if (isShort) {
     const index = shortsQueue.findIndex((item) => item.url === url);
     if (index !== -1) {
@@ -2341,6 +2341,11 @@ function openUploadedVideo(url, title, isShort = false) {
   });
 
   container.append(heading, player);
+  if (video?.id && video?.user_id) {
+    void splashAttachVideoSocial(container, video).catch(error =>
+      console.warn("No se pudieron cargar las opciones sociales del reproductor:", error)
+    );
+  }
 
   if (!playerDialog.open) playerDialog.showModal();
 
@@ -8501,6 +8506,48 @@ async function splashRefreshLikeState(videoId, likeButton) {
   return { count, liked };
 }
 
+async function splashRefreshChannelSubscriptionState(channelId, button, countNode) {
+  if (!channelId || !currentUser) return { count: 0, subscribed: false };
+  const [countResult, ownResult] = await Promise.all([
+    supabase.from("channel_subscriptions").select("subscriber_id", { count: "exact", head: true }).eq("channel_id", channelId),
+    supabase.from("channel_subscriptions").select("subscriber_id").eq("channel_id", channelId).eq("subscriber_id", currentUser.id).maybeSingle()
+  ]);
+  if (countResult.error) console.warn("No se pudo consultar el contador de suscriptores:", countResult.error);
+  if (ownResult.error) console.warn("No se pudo consultar tu suscripción:", ownResult.error);
+  const count = Number(countResult.count || 0);
+  const subscribed = Boolean(ownResult.data?.subscriber_id);
+  if (button) {
+    button.textContent = subscribed ? "✓ Suscrito" : "Suscribirse";
+    button.classList.toggle("is-subscribed", subscribed);
+    button.setAttribute("aria-pressed", String(subscribed));
+    button.disabled = channelId === currentUser.id;
+    if (channelId === currentUser.id) button.textContent = "Tu canal";
+  }
+  if (countNode) countNode.textContent = count.toLocaleString("es-PE") + (count === 1 ? " suscriptor" : " suscriptores");
+  return { count, subscribed };
+}
+
+async function splashToggleChannelSubscription(channelId, button, countNode) {
+  if (!currentUser) { openAuth(); return; }
+  if (!channelId || channelId === currentUser.id) return;
+  button.disabled = true;
+  const state = await splashRefreshChannelSubscriptionState(channelId, button, countNode);
+  const result = state.subscribed
+    ? await supabase.from("channel_subscriptions").delete().eq("channel_id", channelId).eq("subscriber_id", currentUser.id)
+    : await supabase.from("channel_subscriptions").insert({ channel_id: channelId, subscriber_id: currentUser.id });
+  if (result.error && result.error.code !== "23505") {
+    console.warn("No se pudo actualizar la suscripción al canal:", result.error);
+    showMessage($("#video-search-status"), "No se pudo actualizar tu suscripción. Inténtalo de nuevo.", true);
+  }
+  await splashRefreshChannelSubscriptionState(channelId, button, countNode);
+  const publicButton = document.querySelector("#public-channel-subscribe");
+  const publicCount = document.querySelector("#public-channel-subscriber-count");
+  if (publicButton && publicButton.dataset.channelId === channelId) {
+    await splashRefreshChannelSubscriptionState(channelId, publicButton, publicCount);
+  }
+  button.disabled = false;
+}
+
 async function splashLoadVideoComments(videoId, list) {
   const { data, error } = await supabase.from("video_comments")
     .select("id,user_id,content,created_at")
@@ -8560,7 +8607,9 @@ async function splashAttachVideoSocial(card, video) {
   name.textContent = splashChannelTitle(profile);
   const username = document.createElement("small");
   username.textContent = profile.username ? "@" + profile.username : "Ver canal";
-  identityCopy.append(name, username);
+  const subscriberCount = document.createElement("small");
+  subscriberCount.className = "video-channel-subscriber-count";
+  identityCopy.append(name, username, subscriberCount);
   identity.append(identityAvatar, identityCopy);
   identity.addEventListener("click", () => void openPublicChannel(video.user_id));
   const playButton = card.querySelector(".button.full");
@@ -8569,6 +8618,10 @@ async function splashAttachVideoSocial(card, video) {
 
   const social = document.createElement("div");
   social.className = "video-social";
+  const subscribe = document.createElement("button");
+  subscribe.type = "button";
+  subscribe.className = "video-subscribe-button";
+  subscribe.textContent = "Suscribirse";
   const like = document.createElement("button");
   like.type = "button";
   like.className = "video-like-button";
@@ -8591,8 +8644,15 @@ async function splashAttachVideoSocial(card, video) {
   send.className = "button button-outline";
   send.textContent = "Enviar";
   form.append(input, send);
-  social.append(like, commentTitle, comments, form);
+  const socialActions = document.createElement("div");
+  socialActions.className = "video-social-actions";
+  socialActions.append(subscribe, like);
+  social.append(socialActions, commentTitle, comments, form);
   card.append(social);
+
+  subscribe.addEventListener("click", async () => {
+    await splashToggleChannelSubscription(video.user_id, subscribe, subscriberCount);
+  });
 
   like.addEventListener("click", async () => {
     if (!currentUser) { openAuth(); return; }
@@ -8633,6 +8693,7 @@ async function splashAttachVideoSocial(card, video) {
 
   await Promise.all([
     splashRefreshLikeState(video.id, like),
+    splashRefreshChannelSubscriptionState(video.user_id, subscribe, subscriberCount),
     splashLoadVideoComments(video.id, comments)
   ]);
 }
@@ -8668,6 +8729,27 @@ async function openPublicChannel(userId) {
   const count = document.querySelector("#public-channel-video-count");
   if (title) title.textContent = name;
   if (username) username.textContent = profile.username ? "@" + profile.username : "";
+  const channelCopy = document.querySelector(".public-channel-copy");
+  let subscriberCount = document.querySelector("#public-channel-subscriber-count");
+  if (!subscriberCount && channelCopy) {
+    subscriberCount = document.createElement("p");
+    subscriberCount.id = "public-channel-subscriber-count";
+    subscriberCount.className = "muted";
+    channelCopy.append(subscriberCount);
+  }
+  let subscribeButton = document.querySelector("#public-channel-subscribe");
+  if (!subscribeButton && channelCopy) {
+    subscribeButton = document.createElement("button");
+    subscribeButton.id = "public-channel-subscribe";
+    subscribeButton.type = "button";
+    subscribeButton.className = "video-subscribe-button";
+    channelCopy.append(subscribeButton);
+  }
+  if (subscribeButton) {
+    subscribeButton.dataset.channelId = userId;
+    subscribeButton.onclick = () => void splashToggleChannelSubscription(userId, subscribeButton, subscriberCount);
+    await splashRefreshChannelSubscriptionState(userId, subscribeButton, subscriberCount);
+  }
   const avatar = document.querySelector("#public-channel-avatar");
   splashSetChannelAvatar(avatar, profile, "public-channel-avatar");
   grid.replaceChildren();
