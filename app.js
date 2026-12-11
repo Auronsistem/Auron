@@ -1860,7 +1860,6 @@ $("#videos-publish-open")?.addEventListener("click", openUpload);
 
 uploadForm?.addEventListener("submit", async (event) => {
   if (uploadForm.dataset.splashUploading === "true") { event.preventDefault(); return; }
-  uploadForm.dataset.splashUploading = "true";
   event.preventDefault();
 
   const message = $("#upload-message");
@@ -1892,6 +1891,7 @@ uploadForm?.addEventListener("submit", async (event) => {
     return;
   }
 
+  uploadForm.dataset.splashUploading = "true";
   if (button) button.disabled = true;
   showMessage(message, "Subiendo publicación...");
 
@@ -8525,10 +8525,11 @@ async function splashLoadVideoComments(videoId, list) {
     const author = document.createElement("button");
     author.type = "button";
     author.className = "video-comment-author";
-    splashSetChannelAvatar(author, profile, "video-comment-avatar");
+    const avatar = document.createElement("span");
+    splashSetChannelAvatar(avatar, profile, "video-comment-avatar");
     const name = document.createElement("strong");
     name.textContent = splashChannelTitle(profile);
-    author.append(name);
+    author.append(avatar, name);
     author.addEventListener("click", () => void openPublicChannel(item.user_id));
     const content = document.createElement("p");
     content.textContent = item.content;
@@ -8548,7 +8549,8 @@ async function splashAttachVideoSocial(card, video) {
   const identity = document.createElement("button");
   identity.type = "button";
   identity.className = "video-channel-identity";
-  splashSetChannelAvatar(identity, profile, "video-channel-avatar");
+  const identityAvatar = document.createElement("span");
+  splashSetChannelAvatar(identityAvatar, profile, "video-channel-avatar");
   const identityCopy = document.createElement("span");
   identityCopy.className = "video-channel-copy";
   const name = document.createElement("strong");
@@ -8556,7 +8558,7 @@ async function splashAttachVideoSocial(card, video) {
   const username = document.createElement("small");
   username.textContent = profile.username ? "@" + profile.username : "Ver canal";
   identityCopy.append(name, username);
-  identity.append(identityCopy);
+  identity.append(identityAvatar, identityCopy);
   identity.addEventListener("click", () => void openPublicChannel(video.user_id));
   const playButton = card.querySelector(".button.full");
   if (playButton) card.insertBefore(identity, playButton);
