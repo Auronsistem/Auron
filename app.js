@@ -1552,13 +1552,14 @@ async function refreshParentalState() {
           if (wasSupervised && data.supervised === false) {
             await refreshParentalState();
             await loadVideos();
-            await loadRecommendedYouTube();
-            await loadRecommendedShorts();
+
+
             return;
           }
           if (Number(data.maturity_level ?? 0) !== previousMaturity) {
             await loadVideos();
-            await loadRecommendedShorts();
+
+
           }
         }
         return;
@@ -1574,13 +1575,14 @@ async function refreshParentalState() {
       if (wasSupervised && data?.supervised === false) {
         await refreshParentalState();
         await loadVideos();
-        await loadRecommendedYouTube();
-        await loadRecommendedShorts();
+
+
         return;
       }
       if (Number(parentalStatus.maturity_level ?? 0) !== previousMaturity) {
         await loadVideos();
-        await loadRecommendedShorts();
+
+
       }
       if (data?.blocked) {
         setParentalScreenBlock(true);
@@ -1644,7 +1646,6 @@ async function updateSession(session) {
   }
 
   if (currentUser) {
-    maybeShowNotificationWelcome();
     void syncExistingAureonPushSubscription();
     await refreshParentalState();
     await loadVideos();
@@ -1669,8 +1670,8 @@ async function updateSession(session) {
       cleanUrl.searchParams.delete("openSettings");
       window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.hash);
     }
-    await loadRecommendedYouTube();
-    await loadRecommendedShorts();
+
+
   } else {
     cleanupCall();
     if (callChannel) { supabase.removeChannel(callChannel); callChannel = null; callChannelUserId = null; }
@@ -1750,18 +1751,13 @@ uploadForm?.addEventListener("submit", async (event) => {
 
   const title = $("#upload-title")?.value.trim() || "";
   const description = $("#upload-description")?.value.trim() || "";
-  const type = $("#upload-type")?.value || "video";
+  const type = "video";
   const maturityLevel = Number($("#upload-maturity")?.value || 0);
   const file = $("#upload-file")?.files?.[0];
   const button = uploadForm.querySelector('button[type="submit"]');
 
   if (!title) {
     showMessage(message, "Escribe un título.", true);
-    return;
-  }
-
-  if (!["video", "short"].includes(type)) {
-    showMessage(message, "Selecciona video o Short.", true);
     return;
   }
 
@@ -1802,8 +1798,8 @@ uploadForm?.addEventListener("submit", async (event) => {
       video_type: type,
       maturity_level: maturityLevel,
       storage_path: storagePath,
-      status: "pending",
-      published: false
+      status: "approved",
+      published: true
     });
 
     if (insertError) {
@@ -1815,7 +1811,7 @@ uploadForm?.addEventListener("submit", async (event) => {
 
     showMessage(
       message,
-      "¡Enviado! Tu publicación está pendiente de revisión."
+      "¡Publicado! Tu video ya está disponible en Splash."
     );
 
     await loadVideos();
@@ -1830,27 +1826,23 @@ uploadForm?.addEventListener("submit", async (event) => {
   }
 });
 
-// CARGAR VIDEOS Y SHORTS
+// CARGAR PUBLICACIONES DE VIDEO DE LA COMUNIDAD
 async function loadVideos() {
   const videoGrid = $("#video-grid");
-  const shortsGrid = $("#shorts-grid");
-
-  if (!videoGrid || !shortsGrid || !currentUser) return;
+  if (!videoGrid || !currentUser) return;
 
   stopPlayer();
   videoGrid.replaceChildren();
-  shortsGrid.replaceChildren();
-  shortsQueue = [];
 
   const { data, error } = await supabase
     .from("videos")
     .select("*")
+    .eq("video_type", "video")
     .order("created_at", { ascending: false });
 
   if (error) {
-    showEmpty(videoGrid, "No se pudieron cargar los videos.");
-    showEmpty(shortsGrid, "No se pudieron cargar los Shorts.");
-    console.error("Error al cargar videos:", error);
+    showEmpty(videoGrid, "No se pudieron cargar las publicaciones.");
+    console.error("Error al cargar publicaciones:", error);
     return;
   }
 
@@ -1860,45 +1852,14 @@ async function loadVideos() {
     ((video.status === "approved" && video.published === true) || video.user_id === currentUser.id)
   );
 
-  const videos = visible.filter((item) => item.video_type === "video");
-  const shorts = visible.filter((item) => item.video_type === "short");
-
-  if (!videos.length) {
-    showEmpty(videoGrid, "Todavía no hay videos publicados.");
+  if (!visible.length) {
+    showEmpty(videoGrid, "Todavía no hay videos publicados. ¡Puedes compartir el primero!");
+    return;
   }
 
-  if (!shorts.length) {
-    showEmpty(shortsGrid, "Todavía no hay Shorts publicados.");
-  }
-
-  for (const video of videos) {
+  for (const video of visible) {
     const card = await createVideoCard(video, false);
     if (card) videoGrid.append(card);
-  }
-
-  for (const short of shorts) {
-    const signedUrl = await getSignedVideoUrl(short.storage_path);
-
-    if (!signedUrl) continue;
-
-    const queueIndex = shortsQueue.length;
-    const entry = {
-      id: short.id,
-      title: short.title || "Short",
-      url: signedUrl
-    };
-
-    shortsQueue.push(entry);
-
-    const card = createShortCard(entry, queueIndex, short);
-    shortsGrid.append(card);
-  }
-
-  if (shorts.length && !shortsQueue.length) {
-    showEmpty(
-      shortsGrid,
-      "No se pudieron abrir los Shorts. Revisa el almacenamiento y sus permisos."
-    );
   }
 }
 
@@ -1940,10 +1901,7 @@ async function createVideoCard(video, isShort = false) {
 
   const status = document.createElement("p");
   status.className = "muted";
-  status.textContent =
-    video.status === "approved" && video.published === true
-      ? "Publicado"
-      : "Pendiente de revisión";
+  status.textContent = video.published === true ? "Publicado" : "No publicado";
 
   const play = document.createElement("button");
   play.type = "button";
@@ -2660,35 +2618,30 @@ async function loadModuleCreator(host) {
     .order("created_at", { ascending: false }).limit(100);
   if (error) { moduleEmpty(host, "No se pudieron consultar tus publicaciones."); return; }
   const videos = data || [];
-  const published = videos.filter(v => v.status === "approved" && v.published).length;
-  const pending = videos.filter(v => v.status === "pending").length;
-  const rejected = videos.filter(v => v.status === "rejected").length;
-  const shorts = videos.filter(v => v.video_type === "short").length;
+  const published = videos.filter(v => v.published === true).length;
   const stats = moduleNode("div", "aureon-module-stats");
-  [[videos.length,"En los últimos 100"],[published,"Publicadas"],[pending,"En revisión"],[rejected,"No aprobadas"],[shorts,"Shorts"]].forEach(([value,label]) => {
+  [[videos.length,"Videos guardados"],[published,"Publicados"]].forEach(([value,label]) => {
     const tile = moduleNode("div","content-panel aureon-stat-tile");
     tile.append(moduleNode("strong","",String(value)),moduleNode("span","muted",label)); stats.append(tile);
   });
   host.append(stats);
-  const lastPublished = videos.find(v => v.status === "approved" && v.published);
+  const lastPublished = videos.find(v => v.published === true);
   host.append(moduleNode("p","muted aureon-creator-note",lastPublished?.created_at
-    ? "Última publicación aprobada: " + new Date(lastPublished.created_at).toLocaleString("es-PE") + "."
-    : "Aún no hay publicaciones aprobadas en este registro."));
+    ? "Último video publicado: " + new Date(lastPublished.created_at).toLocaleString("es-PE") + "."
+    : "Todavía no has publicado videos."));
   const list = moduleNode("div", "aureon-module-list");
   videos.forEach(video => {
     const row = moduleNode("article", "aureon-module-row");
     const copy = moduleNode("div", "aureon-module-row-copy");
-    const state = video.status === "approved" && video.published ? "Publicado"
-      : video.status === "rejected" ? "No aprobado"
-      : video.status === "pending" ? "En revisión" : "Borrador";
+    const state = video.published ? "Publicado" : "No publicado";
     copy.append(
       moduleNode("strong", "", video.title || "Publicación sin título"),
-      moduleNode("span", "muted", (video.video_type === "short" ? "Short" : "Video") + " · " + state),
+      moduleNode("span", "muted", "Video · " + state),
       moduleNode("time", "aureon-notification-time", video.created_at ? new Date(video.created_at).toLocaleDateString("es-PE") : "")
     );
     row.append(copy); list.append(row);
   });
-  if (!videos.length) moduleEmpty(list, "Todavía no has enviado videos. Usa Publicar para crear tu primera publicación.");
+  if (!videos.length) moduleEmpty(list, "Todavía no has publicado videos. Usa Publicar para compartir el primero.");
   host.append(list, moduleNode("p","muted aureon-creator-note","Estas métricas reflejan publicaciones registradas. SPLASH todavía no dispone aquí de datos de visualizaciones, alcance o retención; no se muestran cifras estimadas."), moduleButton("Ir a Publicar", () => $("#open-upload")?.click()));
 }
 function loadModuleLab(host) {
