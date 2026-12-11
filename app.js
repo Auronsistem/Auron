@@ -2369,6 +2369,9 @@ function stopPlayerContent() {
   });
 
   container.replaceChildren();
+  delete container.dataset.splashSocialReady;
+  delete container.dataset.videoId;
+  delete container.dataset.videoUserId;
 }
 
 function stopPlayer() {
