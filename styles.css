@@ -4105,7 +4105,7 @@ dialog::backdrop{background:#25133f66!important;backdrop-filter:blur(5px)!import
 .channel-profile-form input[type="text"]{width:100%;min-height:44px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:11px;padding:10px 12px;background:var(--surface,#fff);color:inherit;font:inherit}
 .channel-avatar-editor{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
 .channel-avatar-preview{width:76px;height:76px;font-size:28px;font-weight:800;letter-spacing:.02em}
-@media(max-width:560px){.public-channel-view{padding:12px}.public-channel-header{padding:16px;gap:12px;align-items:flex-start}.public-channel-avatar{width:68px;height:68px;font-size:26px}.public-channel-copy{min-width:0}.public-channel-copy h2{font-size:1.35rem}.public-channel-subscribe{width:100%;min-width:0}.video-comment-form{gap:5px}.video-comment-form .button{padding:7px 9px}}
+@media(max-width:560px){.topbar{padding-right:12px!important}.header-actions{right:12px!important;gap:6px!important}.header-actions .header-support-button{padding:8px 9px!important;font-size:12px!important}.header-actions .header-profile-button{width:38px!important;height:38px!important}.public-channel-view{padding:12px}.public-channel-header{padding:16px;gap:12px;align-items:flex-start}.public-channel-avatar{width:68px;height:68px;font-size:26px}.public-channel-copy{min-width:0}.public-channel-copy h2{font-size:1.35rem}.public-channel-subscribe{width:100%;min-width:0}.video-comment-form{gap:5px}.video-comment-form .button{padding:7px 9px}}
 
 
 /* SPLASH · interfaz social clara, sencilla y consistente */
@@ -4148,7 +4148,8 @@ dialog::backdrop{background:#25133f66!important;backdrop-filter:blur(5px)!import
 }
 .topbar .brand b { color:#2589dc !important; font-size:10px !important; letter-spacing:.6px !important; }
 .brand-icon { width:32px !important; height:32px !important; margin-right:2px !important; }
-.header-actions { gap:8px !important; }
+.header-actions { gap:8px !important; margin-left:auto !important; display:flex !important; align-items:center !important; justify-content:flex-end !important; flex:0 0 auto !important; position:absolute !important; right:24px !important; top:50% !important; transform:translateY(-50%) !important; z-index:35 !important; }
+.header-actions .header-support-button,.header-actions .header-profile-button { position:relative !important; flex:0 0 auto !important; }
 .sidebar {
   top:0 !important;
   width:220px !important;
