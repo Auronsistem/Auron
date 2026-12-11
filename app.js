@@ -161,16 +161,6 @@ function openSettings() {
   // Mostrar Configuración inmediatamente: ninguna consulta de red debe bloquear la pantalla.
   setSettingsVisibility(true);
   showSection("configuracion");
-  if (isSplashAdmin()) {
-    void loadAdminUserDirectory();
-    if (adminDirectoryTimer) window.clearInterval(adminDirectoryTimer);
-    adminDirectoryTimer = window.setInterval(() => {
-      if (document.body.classList.contains("settings-open") && isSplashAdmin()) void loadAdminUserDirectory();
-    }, 30000);
-  } else {
-    const adminPanel = $("#admin-user-directory-panel");
-    if (adminPanel) adminPanel.hidden = true;
-  }
   section.scrollIntoView({ behavior: "smooth", block: "start" });
 
   // Actualizar permisos y contenido en segundo plano, sin bloquear la navegación.
@@ -212,6 +202,16 @@ $("#admin-user-directory-refresh")?.addEventListener("click", async () => {
   if (button) button.disabled = true;
   try { await loadAdminUserDirectory(); }
   finally { if (button) button.disabled = false; }
+});
+$("#admin-create-account-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();if(!isSplashAdmin())return;
+  const form=event.currentTarget,email=String($("#admin-account-email")?.value||"").trim().toLowerCase(),password=String($("#admin-account-password")?.value||""),submit=$("#admin-create-account-submit"),status=$("#admin-create-account-status");
+  if(!email||!password)return;
+  if(submit){submit.disabled=true;submit.textContent="Creando cuenta…";}
+  showMessage(status,"Registrando cuenta en SPLASH…");
+  try{const result=await invokeSplashAdminAccounts("create",{email,password});form.reset();showMessage(status,"¡Cuenta creada! "+(result?.user?.email||email)+" ya puede iniciar sesión.");await loadAdminUserDirectory();}
+  catch(error){showMessage(status,error?.message||"No se pudo crear la cuenta.",true);}
+  finally{if(submit){submit.disabled=false;submit.textContent="Crear cuenta";}}
 });
 
 function closeSettings() {
@@ -952,6 +952,7 @@ async function logout() {
 function updateHeader() {
   const settingsLink=$("#open-settings-link"); if(settingsLink) settingsLink.hidden=false;
   const mobileSettingsLink=$("#mobile-settings-link"); if(mobileSettingsLink) mobileSettingsLink.hidden=false;
+  updateAdminNavigation();
   const actions=$(".header-actions"); if(!actions) return; actions.replaceChildren();
   const supportButton=document.createElement("button");
   supportButton.type="button"; supportButton.className="button button-outline header-support-button";
@@ -2456,6 +2457,7 @@ playerDialog?.addEventListener(
 // NAVEGACIÓN DE SECCIONES
 // Configuración se mantiene oculta hasta abrirla desde el menú.
 function showSection(sectionName) {
+  if (String(sectionName).startsWith("admin-") && !isSplashAdmin()) { showSection("inicio"); return; }
   if (sectionName !== "configuracion" && document.body.classList.contains("settings-open")) {
     setSettingsVisibility(false);
   }
@@ -2468,6 +2470,8 @@ function showSection(sectionName) {
     estados: "#estados",
     cuenta: "#cuenta",
     configuracion: "#configuracion",
+    "admin-users": "#administrador",
+    "admin-create": "#administrador",
     marketplace: "#marketplace",
     "marketplace-inbox": "#marketplace-inbox",
     "aureon-module-page": "#aureon-module-page",
@@ -2491,6 +2495,14 @@ function showSection(sectionName) {
   }
 
   if (target) target.hidden = false;
+  if (sectionName === "admin-users" || sectionName === "admin-create") {
+    const usersPanel=$("#admin-users-panel"),createPanel=$("#admin-create-panel");
+    if(usersPanel)usersPanel.hidden=sectionName!=="admin-users";
+    if(createPanel)createPanel.hidden=sectionName!=="admin-create";
+    document.querySelectorAll(".admin-tab-button").forEach(button=>{const selected=button.dataset.section===sectionName;button.setAttribute("aria-selected",String(selected));button.classList.toggle("button-outline",!selected);});
+    if(adminDirectoryTimer)window.clearInterval(adminDirectoryTimer);adminDirectoryTimer=null;
+    if(sectionName==="admin-users"){void loadAdminUserDirectory();adminDirectoryTimer=window.setInterval(()=>{if(isSplashAdmin()&&!$("#administrador")?.hidden&&!$("#admin-users-panel")?.hidden)void loadAdminUserDirectory();},30000);}
+  }else if(adminDirectoryTimer){window.clearInterval(adminDirectoryTimer);adminDirectoryTimer=null;}
   window.scrollTo({ top: 0, behavior: "smooth" });
   const mobilePanel = $("#mobile-menu-panel");
   if (mobilePanel) mobilePanel.hidden = true;
@@ -2499,7 +2511,8 @@ function showSection(sectionName) {
   document.querySelectorAll(".side-link").forEach(link => {
     const matchesAnchor = link.getAttribute("href") === targetSelector;
     const matchesStates = sectionName === "estados" && link.id === "states-nav-link";
-    link.classList.toggle("active", matchesAnchor || matchesStates);
+    const matchesAdmin = link.dataset.section === sectionName;
+    link.classList.toggle("active", matchesAnchor || matchesStates || matchesAdmin);
   });
 
   document.querySelectorAll(".mobile-nav a[href^='#']").forEach(link => {
@@ -5088,84 +5101,59 @@ let currentProfile = null;
 function isSplashAdmin() {
   return String(currentUser?.email || "").trim().toLowerCase() === "elfacupro67@gmail.com";
 }
-async function loadAdminUserDirectory() {
-  const panel = $("#admin-user-directory-panel");
-  const list = $("#admin-user-directory-list");
-  const summary = $("#admin-user-directory-summary");
-  if (!panel || !list) return;
-  if (!isSplashAdmin()) { panel.hidden = true; return; }
-  panel.hidden = false;
-  list.replaceChildren();
-  if (summary) summary.textContent = "Actualizando lista de cuentas…";
-  const { data, error } = await supabase.rpc("admin_list_splash_profiles");
+function updateAdminNavigation() {
+  const allowed = isSplashAdmin();
+  const desktop = $("#admin-sidebar-group"), mobile = $("#mobile-admin-group");
+  if (desktop) desktop.hidden = !allowed;
+  if (mobile) mobile.hidden = !allowed;
+  if (!allowed) {
+    if (adminDirectoryTimer) window.clearInterval(adminDirectoryTimer);
+    adminDirectoryTimer = null;
+    const section = $("#administrador");
+    if (section && !section.hidden) showSection("inicio");
+  }
+}
+async function invokeSplashAdminAccounts(action, payload = {}) {
+  if (!isSplashAdmin()) throw new Error("No tienes permiso para administrar cuentas.");
+  const { data, error } = await supabase.functions.invoke("splash-admin-accounts", { body: { action, ...payload } });
   if (error) {
-    if (summary) summary.textContent = "No se pudo cargar el directorio. Comprueba tu sesión de administrador.";
-    const message = document.createElement("p");
-    message.className = "muted";
-    message.textContent = error.message || "Error al cargar los perfiles.";
-    list.append(message);
-    return;
+    let detail = error.message || "No se pudo conectar con el servicio de administración.";
+    try { const response = await error.context?.json(); if (response?.error) detail = response.error; } catch (_) {}
+    throw new Error(detail);
   }
-  const rows = Array.isArray(data) ? data : [];
-  if (summary) summary.textContent = rows.length + (rows.length === 1 ? " cuenta registrada" : " cuentas registradas");
-  if (!rows.length) {
-    const empty = document.createElement("p");
-    empty.className = "muted";
-    empty.textContent = "Todavía no hay perfiles registrados.";
-    list.append(empty);
-    return;
-  }
-  const formatDate = value => {
-    if (!value) return "Sin registro";
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "Sin registro" :
-      new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" }).format(date);
-  };
-  for (const profile of rows) {
-    const card = document.createElement("article");
-    card.className = "admin-user-card";
-    const title = document.createElement("strong");
-    title.textContent = profile.display_name || profile.username || "Usuario";
-    const handle = document.createElement("p");
-    handle.className = "admin-user-handle";
-    handle.textContent = profile.username ? "@" + profile.username : "Sin nombre de usuario";
-    const dates = document.createElement("p");
-    dates.className = "admin-user-dates";
-    dates.textContent = "Registro: " + formatDate(profile.created_at) +
-      " · Perfil actualizado: " + formatDate(profile.updated_at) +
-      " · Contraseña cambiada: " + formatDate(profile.password_changed_at);
-    const resetButton = document.createElement("button");
-    resetButton.type = "button";
-    resetButton.className = "button button-outline admin-user-reset";
-    resetButton.textContent = "Enviar enlace para cambiar contraseña";
-    resetButton.addEventListener("click", async () => {
-      if (!isSplashAdmin()) return;
-      const email = window.prompt("Escribe el correo de la cuenta a la que enviaremos el enlace de recuperación:");
-      if (email === null) return;
-      const cleanEmail = email.trim();
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
-        window.alert("Escribe un correo electrónico válido.");
-        return;
-      }
-      resetButton.disabled = true;
-      const previousText = resetButton.textContent;
-      resetButton.textContent = "Enviando…";
-      try {
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: window.location.origin + window.location.pathname
-        });
-        if (resetError) throw resetError;
-        window.alert("Si el correo corresponde a una cuenta registrada, recibirá un enlace para cambiar su contraseña.");
-      } catch (error) {
-        console.error("SPLASH: no se pudo enviar el enlace de recuperación:", error);
-        window.alert(error?.message || "No se pudo enviar el enlace. Inténtalo más tarde.");
-      } finally {
-        resetButton.disabled = false;
-        resetButton.textContent = previousText;
-      }
-    });
-    card.append(title, handle, dates, resetButton);
-    list.append(card);
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+async function loadAdminUserDirectory() {
+  const panel=$("#admin-users-panel"), list=$("#admin-user-directory-list"), summary=$("#admin-user-directory-summary");
+  if(!panel||!list)return;
+  if(!isSplashAdmin()){panel.hidden=true;return;}
+  panel.hidden=false;list.replaceChildren();
+  if(summary)summary.textContent="Actualizando lista de cuentas…";
+  try{
+    const result=await invokeSplashAdminAccounts("list"), rows=Array.isArray(result?.users)?result.users:[];
+    if(summary)summary.textContent=(result?.total??rows.length)+(rows.length===1?" cuenta registrada":" cuentas registradas");
+    if(!rows.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Todavía no hay cuentas registradas.";list.append(empty);return;}
+    const formatDate=value=>{if(!value)return "Sin registro";const date=new Date(value);return Number.isNaN(date.getTime())?"Sin registro":new Intl.DateTimeFormat("es-PE",{dateStyle:"medium",timeStyle:"short"}).format(date);};
+    for(const user of rows){
+      const card=document.createElement("article");card.className="admin-user-card";
+      const title=document.createElement("strong");title.textContent=user.email||"Cuenta sin correo";
+      const handle=document.createElement("p");handle.className="admin-user-handle";
+      handle.textContent=(user.display_name||user.username)?(user.display_name||user.username)+(user.username?" · @"+user.username:""):"Sin nombre de perfil";
+      const dates=document.createElement("p");dates.className="admin-user-dates";
+      dates.textContent="Registro: "+formatDate(user.created_at)+" · Último acceso: "+formatDate(user.last_sign_in_at);
+      const reset=document.createElement("button");reset.type="button";reset.className="button button-outline admin-user-reset";reset.textContent="Enviar enlace para cambiar contraseña";
+      reset.addEventListener("click",async()=>{
+        if(!isSplashAdmin()||!user.email)return;reset.disabled=true;const old=reset.textContent;reset.textContent="Enviando…";
+        try{const {error}=await supabase.auth.resetPasswordForEmail(user.email,{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;window.alert("Se envió un enlace de recuperación a "+user.email+".");}
+        catch(error){window.alert(error?.message||"No se pudo enviar el enlace.");}
+        finally{reset.disabled=false;reset.textContent=old;}
+      });
+      card.append(title,handle,dates,reset);list.append(card);
+    }
+  }catch(error){
+    if(summary)summary.textContent="No se pudo cargar el directorio.";
+    const message=document.createElement("p");message.className="muted";message.textContent=error?.message||"Error al cargar las cuentas.";list.append(message);
   }
 }
 function updateAccountSecuritySummary() {
@@ -5188,8 +5176,7 @@ async function loadCurrentProfile() {
   if(nicknameInput) nicknameInput.value=(currentProfile?.display_name && currentProfile.display_name.toLowerCase()!=="jugador" && currentProfile.display_name!==currentProfile.username) ? currentProfile.display_name : "";
   const usernameInput=$("#profile-username");
   if(usernameInput) usernameInput.value=currentProfile?.username || currentUser.email?.split("@")[0] || "";
-  const adminPanel=$("#admin-user-directory-panel");
-  if(adminPanel) adminPanel.hidden=!isSplashAdmin();
+  updateAdminNavigation();
   updateAccountSecuritySummary();
   updateHeader();
 }
