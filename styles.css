@@ -4406,3 +4406,17 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 :root[data-theme="dark"] .button:hover:not(:disabled) { background:#176fb9 !important; border-color:#176fb9 !important; }
 :root[data-theme="dark"] .button-outline { background:#102c34 !important; border-color:#42636b !important; color:#d7e8eb !important; }
 :root[data-theme="dark"] .button-outline:hover:not(:disabled) { background:#173b44 !important; }
+
+
+/* Panel privado de administración SPLASH */
+.admin-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.admin-tab-button{min-width:132px}
+.admin-tab-button[aria-selected="true"]{background:var(--primary,#3987ff);color:#fff;border-color:var(--primary,#3987ff)}
+.admin-create-panel{max-width:760px}
+.admin-create-account-form{display:grid;gap:11px;max-width:560px;margin-top:18px}
+.admin-create-account-form label{font-weight:700}
+.admin-create-account-form input{width:100%;min-height:46px;padding:11px 13px;border:1px solid var(--border-color,rgba(130,150,180,.35));border-radius:12px;background:var(--surface,#fff);color:var(--text,#182230)}
+.admin-create-account-form .button{justify-self:start;min-width:150px}
+.admin-user-handle,.admin-user-dates{margin:6px 0 0;color:var(--muted,#68778c);font-size:.9rem;overflow-wrap:anywhere}
+.admin-user-reset{margin-top:12px}
+@media(max-width:600px){.admin-tabs{display:grid;grid-template-columns:1fr 1fr}.admin-tab-button{min-width:0;width:100%}.admin-create-account-form .button{width:100%}}
