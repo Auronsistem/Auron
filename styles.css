@@ -4090,5 +4090,5 @@ dialog::backdrop{background:#25133f66!important;backdrop-filter:blur(5px)!import
 .channel-profile-form{display:grid;gap:10px;max-width:560px}
 .channel-profile-form input[type="text"]{width:100%;min-height:44px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:11px;padding:10px 12px;background:var(--surface,#fff);color:inherit;font:inherit}
 .channel-avatar-editor{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
-.channel-avatar-preview{width:76px;height:76px;font-size:28px}
+.channel-avatar-preview{width:76px;height:76px;font-size:28px;font-weight:800;letter-spacing:.02em}
 @media(max-width:560px){.public-channel-header{padding:16px;gap:12px}.public-channel-avatar{width:68px;height:68px}.video-comment-form{gap:5px}.video-comment-form .button{padding:7px 9px}}
