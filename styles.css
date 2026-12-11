@@ -3078,3 +3078,569 @@ dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto
   .admin-user-directory-head .button { width:100%; }
   .admin-user-card { padding:12px; }
 }
+
+
+/* Splash social identity bundle (merged to avoid missing stylesheet 404) */
+/* SPLASH — identidad visual editorial y comunitaria
+   Dirección: una revista social luminosa, cálida y expresiva.
+   Solo presentación: conserva DOM, autenticación, datos y comportamiento.
+   La pantalla Banano Estudio queda deliberadamente fuera de esta capa. */
+:root{
+ color-scheme:light!important;
+ --bg:#f8f6ef!important;--panel:#fffdf8!important;--panel-light:#f0f7f5!important;
+ --text:#294d59!important;--muted:#718991!important;--primary:#4e9eae!important;
+ --cyan:#82cbd4!important;--border:#e4e6dc!important;--splash-lime:#c8dda0!important;
+ --splash-coral:#f0a58f!important;--splash-ink:#294d59!important;
+ --sp-paper:#fffdf8;--sp-blue:#dff1ef;--sp-sky:#bfe5e8;--sp-coral:#f7d3c6;
+ --sp-yellow:#f4df9b;--sp-lilac:#e4dcf2;--sp-green:#e5edcf;
+}
+html,body{background:#f8f6ef!important;color:#294d59!important}
+body{
+ font-family:Inter,"Segoe UI",Arial,sans-serif!important;letter-spacing:0!important;
+ background:
+  radial-gradient(ellipse at 12% 10%,#e7f2ed 0,transparent 28rem),
+  radial-gradient(ellipse at 92% 46%,#f8e9db 0,transparent 27rem),
+  #f8f6ef!important;
+}
+a{color:inherit}
+button,input,textarea,select{font:inherit}
+::selection{background:#b9dfe0!important;color:#244b56!important}
+:focus-visible{outline:3px solid #72bac4!important;outline-offset:3px!important}
+
+/* Barra superior: cabecera de publicación, no HUD */
+.topbar{
+ height:76px!important;padding:0 clamp(18px,3.4vw,52px)!important;
+ background:#fffdf8f2!important;border:0!important;border-bottom:1px solid #e5e6dc!important;
+ box-shadow:0 3px 18px #385b5b0b!important;backdrop-filter:blur(16px)!important;
+}
+.brand{display:flex!important;align-items:center!important;gap:10px!important;color:#294d59!important;
+ font-size:24px!important;font-weight:900!important;letter-spacing:-1.2px!important}
+.brand-icon{width:37px!important;height:37px!important;filter:none!important}
+.brand b{margin-left:4px!important;padding:6px 11px!important;border-radius:5px 14px 14px 14px!important;
+ background:#dcebd0!important;color:#52764e!important;font-size:9px!important;letter-spacing:1.4px!important}
+.header-actions{gap:10px!important}
+.header-profile-button,.header-support-button{
+ border:1px solid #e2e7df!important;background:#fff!important;color:#42636c!important;
+ border-radius:16px!important;box-shadow:none!important
+}
+.header-profile-avatar{border:2px solid #c5e2df!important}
+.header-support-icon{background:#f7e2d7!important;color:#b96f59!important}
+
+/* Navegación: índice de revista */
+.sidebar{
+ top:76px!important;bottom:0!important;width:258px!important;padding:24px 18px 28px!important;
+ background:#fffdf8!important;border:0!important;border-right:1px solid #e5e6dc!important;
+ box-shadow:4px 0 22px #385b5b08!important;overflow-y:auto!important
+}
+.sidebar-search-wrap{
+ min-height:44px!important;padding:0 13px!important;display:flex!important;align-items:center!important;
+ background:#f2f5ef!important;border:1px solid #e2e8df!important;border-radius:14px 14px 14px 5px!important;
+ box-shadow:none!important
+}
+.sidebar-search-wrap>span{color:#77aeb2!important}
+.sidebar-search-wrap input{background:transparent!important;border:0!important;box-shadow:none!important;color:#315763!important}
+.sidebar-search-hint{font-size:11px!important;color:#91a1a0!important;padding:7px 4px 15px!important}
+.sidebar-group{margin:17px 0 0!important}
+.sidebar-group-title{
+ padding:8px 9px!important;color:#9a9f94!important;font-size:10px!important;font-weight:800!important;
+ letter-spacing:1.7px!important;background:transparent!important;border:0!important
+}
+.sidebar-group-chevron{color:#a9b8a8!important}
+.sidebar-group-items{display:grid!important;gap:4px!important}
+.sidebar-featured-links{display:grid!important;gap:5px!important;margin:8px 0 18px!important}
+.side-link{
+ min-height:42px!important;padding:7px 10px!important;display:flex!important;align-items:center!important;gap:11px!important;
+ border:1px solid transparent!important;border-radius:12px 12px 12px 4px!important;
+ color:#59747a!important;background:transparent!important;font-size:13px!important;font-weight:650!important;
+ transition:background .16s,border-color .16s,transform .16s!important;box-shadow:none!important
+}
+.side-link span{
+ width:29px!important;height:29px!important;display:grid!important;place-items:center!important;flex:0 0 29px!important;
+ border-radius:10px 10px 10px 4px!important;background:#edf5f1!important;color:#64a6ac!important;font-size:16px!important
+}
+.side-link:hover{background:#f4f7f1!important;border-color:#e6ece3!important;transform:translateX(2px)!important}
+.side-link.active{background:#e5f1eb!important;border-color:#d7e8dd!important;color:#315d61!important;box-shadow:none!important}
+.side-link.active span{background:#c6e3dd!important;color:#397e84!important}
+.side-link small{margin-left:auto!important;background:#f6e7ce!important;color:#99774a!important;border-radius:20px!important;padding:3px 7px!important}
+.nav-count{background:#eaa28c!important;color:#fff!important;border-radius:20px!important}
+
+/* Lienzo y jerarquía editorial */
+#main-content{max-width:1600px!important;margin-left:258px!important;padding:108px clamp(22px,4vw,64px) 90px!important}
+.section{padding-top:48px!important;scroll-margin-top:100px!important}
+.section-head{align-items:flex-end!important;border:0!important;margin-bottom:19px!important}
+.section-head h2,.section h2{
+ color:#294d59!important;font-family:Georgia,"Times New Roman",serif!important;
+ font-size:clamp(27px,3vw,38px)!important;font-weight:700!important;letter-spacing:-1.1px!important
+}
+.section .eyebrow,.eyebrow{
+ color:#8a9c8f!important;font-size:10px!important;font-weight:800!important;letter-spacing:2px!important
+}
+.muted{color:#718991!important}
+.section-head h2:after{content:""!important;display:block!important;width:42px!important;height:4px!important;
+ margin-top:10px!important;border-radius:8px!important;background:#c6dda0!important}
+
+/* Portada: composición de revista, con aire y foco en la comunidad */
+.hero{
+ min-height:370px!important;padding:clamp(28px,4vw,54px)!important;display:grid!important;
+ grid-template-columns:minmax(0,1.05fr) minmax(260px,.95fr)!important;align-items:center!important;gap:24px!important;
+ position:relative!important;overflow:hidden!important;
+ background:linear-gradient(112deg,#fffdf8 0%,#eaf4ef 58%,#d9eeee 100%)!important;
+ border:1px solid #dce9df!important;border-radius:28px 28px 28px 7px!important;
+ box-shadow:0 8px 0 #e5e9df!important
+}
+.hero:before{content:""!important;position:absolute!important;right:33%!important;top:-115px!important;width:310px!important;height:310px!important;
+ border:1px solid #9bc9c044!important;border-radius:50%!important;box-shadow:0 0 0 28px #9bc9c01b,0 0 0 57px #9bc9c012!important}
+.hero:after{content:""!important;position:absolute!important;right:8%!important;bottom:-65px!important;width:170px!important;height:170px!important;
+ background:#f4df9b!important;opacity:.52!important;border-radius:50% 50% 8px 50%!important;transform:rotate(-22deg)!important}
+.hero-copy{position:relative!important;z-index:2!important;max-width:600px!important}
+.hero .eyebrow{color:#6a9da0!important;margin-bottom:16px!important}
+.hero h1{
+ color:#294d59!important;font-family:Georgia,"Times New Roman",serif!important;
+ font-size:clamp(43px,5.2vw,72px)!important;line-height:.99!important;letter-spacing:-3.2px!important;font-weight:700!important
+}
+.hero h1 span{color:#4c9ca8!important;font-style:italic!important}
+.hero .muted{max-width:420px!important;margin-top:18px!important;color:#718991!important;font-size:15px!important;line-height:1.7!important}
+.hero-cta{
+ display:inline-flex!important;align-items:center!important;gap:13px!important;margin-top:25px!important;padding:13px 20px!important;
+ border:1px solid #bfd59b!important;border-radius:22px 22px 22px 6px!important;background:#d9e9b7!important;
+ color:#486849!important;font-weight:800!important;box-shadow:0 4px 0 #c4d79f!important
+}
+.hero-cta:hover{transform:translateY(-2px)!important;box-shadow:0 6px 0 #c4d79f!important}
+.hero-art{position:relative!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ min-width:0!important;width:100%!important;height:315px!important;max-width:520px!important;margin:0 auto!important}
+.hero-art img{width:100%!important;height:100%!important;object-fit:contain!important;filter:drop-shadow(0 12px 16px #4b87921a)!important;animation:none!important}
+.hero-sticker{display:none!important}
+
+/* Accesos: fichas de color suave, cada sección con personalidad */
+.splash-home-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:13px!important;margin:28px 0 4px!important}
+.splash-home-tile{
+ min-height:112px!important;display:flex!important;align-items:center!important;gap:13px!important;padding:17px!important;
+ border:1px solid #e2e8df!important;border-radius:17px 17px 17px 5px!important;background:#fffdf8!important;
+ box-shadow:0 4px 14px #365b5b0b!important;color:#315763!important;transition:transform .18s,border-color .18s!important
+}
+.splash-home-tile:hover{transform:translateY(-3px)!important;border-color:#b9d8d3!important;box-shadow:0 8px 20px #365b5b12!important}
+.splash-tile-icon{width:43px!important;height:43px!important;flex:0 0 43px!important;display:grid!important;place-items:center!important;
+ border-radius:14px 14px 14px 5px!important;background:#e2f1ed!important;color:#559da4!important;font-size:22px!important}
+.splash-home-shorts .splash-tile-icon{background:#f8e5d9!important;color:#bb795f!important}
+.splash-home-states .splash-tile-icon{background:#eee8f6!important;color:#8875ad!important}
+.splash-home-market .splash-tile-icon{background:#f5edcf!important;color:#9b8245!important}
+.splash-tile-copy{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+.splash-tile-copy strong{font-size:14px!important;color:#315763!important;font-weight:800!important}
+.splash-tile-copy small{font-size:11px!important;line-height:1.4!important;color:#84999b!important}
+.splash-tile-arrow{margin-left:auto!important;color:#85a9a8!important}
+
+/* Publicaciones, videos, mercado y comunidad */
+.video-grid,.shorts-grid,.marketplace-grid,.admin-user-directory-list{gap:17px!important}
+.video-card,.short-card,.youtube-short-card,.marketplace-card,.friend-card,.conversation-item,.status-story-card,
+.content-panel,.conversation-panel,.chat-panel,.status-compose,.status-feed-wrap,.status-stories-panel,
+.module-coming-soon,.settings-request-inbox,.profile-card,.settings-panel,.marketplace-request-card,
+.admin-user-card,.aureon-tool-card,.aureon-stat-tile,.aureon-module-row,.aureon-premium-benefit{
+ background:#fffdf8!important;color:#315763!important;border:1px solid #e3e8df!important;
+ border-radius:18px 18px 18px 6px!important;box-shadow:0 4px 16px #365b5b0a!important
+}
+.video-card:hover,.short-card:hover,.marketplace-card:hover,.friend-card:hover{
+ transform:translateY(-3px)!important;border-color:#b9d8d3!important;box-shadow:0 9px 22px #365b5b12!important
+}
+.video-thumbnail,.marketplace-card-image,.short-preview{background:#eaf3ef!important}
+.video-info,.marketplace-card-copy,.short-info{color:#315763!important}
+.video-info h3,.marketplace-card-copy h3,.short-info strong{color:#315763!important}
+.marketplace-card-price,.marketplace-detail-price{color:#528d79!important;font-weight:850!important}
+.marketplace-toolbar{display:flex!important;gap:10px!important;flex-wrap:wrap!important;margin:18px 0!important}
+.marketplace-safety-note,.marketplace-result-count,.shorts-feed-status,.shorts-result-count{color:#829799!important}
+.vision-category-bar{display:flex!important;gap:8px!important;flex-wrap:wrap!important}
+.vision-category{background:#fffdf8!important;color:#648187!important;border:1px solid #e0e8df!important;border-radius:30px!important;padding:9px 15px!important}
+.vision-category.active{background:#dcefeb!important;color:#3e7e82!important;border-color:#bddbd5!important}
+#video-grid>p,#youtube-results>p,#shorts-grid>p,.marketplace-empty{
+ padding:26px!important;border:1px dashed #cbded7!important;border-radius:18px 18px 18px 6px!important;
+ background:linear-gradient(120deg,#eef6ef,#fff8ec)!important;color:#789093!important
+}
+.search-form{display:flex!important;gap:10px!important}
+
+/* Botones y controles: tacto amable, sin neón ni ángulos agresivos */
+.button,.auth-submit{
+ background:#d8e8b6!important;color:#486849!important;border:1px solid #c3d69e!important;
+ border-radius:15px 15px 15px 5px!important;box-shadow:0 3px 0 #c3d69e!important;font-weight:800!important;
+ transition:transform .16s,box-shadow .16s,background .16s!important
+}
+.button:hover:not(:disabled),.auth-submit:hover:not(:disabled){transform:translateY(-2px)!important;box-shadow:0 5px 0 #c3d69e!important;filter:none!important}
+.button-outline{background:#f2f7f3!important;color:#5b9097!important;border:1px solid #d5e6df!important;box-shadow:none!important}
+.button-danger{background:#f8e2dc!important;color:#a95e54!important;border:1px solid #efd0c7!important;box-shadow:none!important}
+.text-button{color:#559aa4!important}
+input,textarea,select{
+ background:#fffefa!important;color:#315763!important;border:1px solid #dfe7df!important;border-radius:12px 12px 12px 5px!important;
+ box-shadow:none!important
+}
+input::placeholder,textarea::placeholder{color:#9aabaa!important}
+input:focus,textarea:focus,select:focus{border-color:#8dc6c9!important;box-shadow:0 0 0 3px #8dc6c922!important}
+label{color:#58747a!important}
+.notice,.error{border-radius:12px!important}
+
+/* Mensajes: conversaciones claras y humanas */
+.messaging-layout{gap:16px!important}
+.conversation-panel,.chat-panel{overflow:hidden!important}
+.conversation-heading,.chat-header,.message-form{
+ background:#f4f7f1!important;border-color:#e0e9df!important;color:#315763!important
+}
+.conversation-list,.message-list{background:#fffdf8!important}
+.conversation-item{background:transparent!important;border:0!important;border-bottom:1px solid #edf0e9!important;border-radius:0!important;box-shadow:none!important}
+.conversation-item:hover,.conversation-item.active{background:#edf5ef!important}
+.conversation-copy strong,.chat-identity-copy strong{color:#315763!important}
+.chat-presence,.presence-line{color:#7b9695!important}
+.presence-online{background:#80b99a!important}
+.message-row.mine .message-bubble,.message-bubble.mine{
+ background:#e1f0e7!important;color:#315d59!important;border:1px solid #d2e7d9!important;border-radius:17px 17px 5px 17px!important
+}
+.message-row:not(.mine) .message-bubble{
+ background:#f4eee3!important;color:#4d6266!important;border:1px solid #ebe4d8!important;border-radius:17px 17px 17px 5px!important
+}
+.message-tools,.message-picker-panel,.message-picker-unified{background:#fffdf8!important;border-color:#e2e8df!important;color:#315763!important}
+.message-picker-tab.active{background:#e2f0eb!important;color:#477f83!important}
+.message-form textarea{background:#fffefa!important}
+.chat-empty{color:#6f8b90!important}
+.chat-empty .large-icon{background:#e5f1ec!important;color:#63a4a6!important}
+
+/* Estados e historias */
+.status-stories-panel,.status-compose,.status-feed-wrap{padding:18px!important}
+.status-story-button,.status-story-card{background:#fffdf8!important;border:1px solid #e1e9df!important}
+.status-story-avatar{border:3px solid #b8d9d0!important}
+.status-card,.status-update-row{background:#fffdf8!important;border:1px solid #e3e9df!important;border-radius:16px!important}
+.status-viewer-dialog,.status-camera-dialog{background:#fffdf8!important;color:#315763!important;border:1px solid #dfe8df!important;border-radius:22px!important}
+.status-viewer-shell,.status-camera-shell{background:#f5f7f0!important;color:#315763!important}
+.status-viewer-header,.status-camera-header{background:#fffdf8!important;border-color:#e2e8df!important}
+
+/* Ajustes, privacidad, perfil, centro de notificaciones y módulos */
+.settings-section>.content-panel,.settings-section .content-panel,.parental-panel,.parental-manager,
+.friends-panel,.appearance-panel,.profile-settings-panel,.privacy-security-content,
+.settings-request-group,.settings-request-inbox-head,.account-security-row,.profile-settings-row,
+.group-avatar-settings-list,.aureon-module-intro,.aureon-module-content,.aureon-module-section,
+.aureon-module-list,.aureon-notification-item,.aureon-premium-notice,.aureon-privacy-note,
+.aureon-notification-summary,.aureon-notification-preview,.aureon-module-stats{
+ background:#fffdf8!important;color:#315763!important;border-color:#e2e8df!important;border-radius:16px!important;box-shadow:none!important
+}
+.settings-section h3,.settings-section h4,.content-panel h3,.content-panel h4,
+.aureon-module-section h3,.aureon-module-intro h2{color:#315763!important}
+.privacy-security-accordion{background:#fffdf8!important;border:1px solid #e2e8df!important}
+.privacy-security-accordion summary{color:#456a70!important}
+.theme-option,.theme-options button{background:#f3f6ef!important;color:#55757a!important;border:1px solid #e0e8dd!important}
+.theme-option.active{background:#e0eee8!important;border-color:#bcd9d0!important}
+.profile-settings-avatar,.avatar-frame{border-color:#bcdcd4!important}
+.friend-status-badge{background:#e5f1e9!important;color:#56856d!important}
+.account-security-summary,.account-security-row{color:#55757a!important}
+.aureon-premium-benefit{background:#f8f3e6!important}
+.aureon-xp-track{background:#e6eee3!important}
+.aureon-xp-track span{background:#a8c88d!important}
+.aureon-notification-toast{background:#fffdf8!important;color:#315763!important;border:1px solid #e0e8df!important;box-shadow:0 10px 30px #31576318!important}
+.splash-notification-prompt{background:#e8f3eb!important;color:#416a68!important;border:1px solid #d2e6d8!important;border-radius:15px!important}
+.mobile-nav,.mobile-bottom-nav,.mobile-menu-panel{
+ background:#fffdf8!important;color:#315763!important;border-color:#e1e8df!important;box-shadow:0 -5px 25px #3157630d!important
+}
+.mobile-nav button,.mobile-menu-group-items button{color:#66838a!important}
+.mobile-nav button.active{color:#478d91!important}
+.mobile-nav button:nth-child(3){background:#dceabf!important;color:#486849!important;border-radius:14px!important}
+.mobile-menu-panel{border-radius:22px 22px 0 0!important}
+.mobile-menu-group-title{color:#829b97!important}
+
+/* Ventanas, formularios, soporte y perfil */
+dialog,.support-dialog,.marketplace-dialog,.user-info-dialog,#auth-dialog.auth-dialog{
+ background:#fffdf8!important;color:#315763!important;border:1px solid #dce7df!important;border-radius:22px 22px 22px 7px!important;
+ box-shadow:0 24px 80px #294d5928!important
+}
+dialog::backdrop{background:#294d594d!important;backdrop-filter:blur(5px)!important}
+.dialog-close button,.dialog-close button:hover{background:#f0f4ed!important;color:#638086!important;border:1px solid #e1e9df!important;border-radius:50%!important}
+#auth-dialog .auth-shell{background:#fffdf8!important}
+#auth-dialog .auth-brand-panel{background:linear-gradient(145deg,#e5f1e9,#d6eceb)!important;color:#315763!important}
+#auth-dialog .auth-brand-panel h2,#auth-dialog .auth-brand-copy,#auth-dialog .auth-brand-kicker{color:#315763!important}
+#auth-dialog .auth-brand-orbit,#auth-dialog .auth-brand-glow{opacity:.13!important}
+#auth-dialog .auth-form-panel{background:#fffdf8!important;color:#315763!important}
+#auth-dialog .auth-form-heading h2{color:#315763!important}
+#auth-dialog .auth-secure-note{background:#f1f6ef!important;color:#718991!important;border-color:#e1e9df!important}
+.support-header,.support-intro,.support-shell,.support-messages{background:#fffdf8!important;color:#315763!important;border-color:#e2e8df!important}
+.support-brand-icon,.notification-welcome-icon{background:#e5f1eb!important;color:#57999a!important}
+.support-message{background:#f0f5ef!important;color:#42666c!important}
+.support-contact{background:#f7eee5!important;border-color:#eee0d4!important}
+.marketplace-form,.marketplace-detail-grid,.marketplace-review-form{color:#315763!important}
+.marketplace-form label{color:#58747a!important}
+
+/* Llamadas: panel luminoso y sobrio */
+#call-dialog{background:#f7f6ef!important;border:1px solid #dce7df!important;border-radius:24px!important}
+.call-screen{background:linear-gradient(145deg,#e5f2ed,#d8eceb)!important;color:#315763!important}
+.call-topbar{background:#fffdf8d9!important;color:#315763!important;border-color:#dce7df!important}
+.call-brand{color:#477f83!important}
+.call-live-indicator{background:#fffdf8!important;color:#67858a!important;border:1px solid #e0e9df!important}
+.call-avatar{background:#c5e3dc!important;color:#376e73!important;box-shadow:none!important}
+.call-control{background:#fffdf8!important;color:#55777d!important;border:1px solid #dbe7df!important;box-shadow:0 3px 12px #3157630d!important}
+.call-control.call-accept{background:#dcebc8!important;color:#4c704a!important}
+.call-control.call-reject,.call-control.call-end{background:#f3d7cf!important;color:#a65d52!important}
+.call-media{background:#e2eeea!important;border:1px solid #cfdfd8!important;border-radius:18px!important}
+
+/* Empty states, badges and focus */
+.module-status-pill{background:#f4e9cf!important;color:#967b45!important;border:1px solid #ecdfbd!important}
+.sidebar-no-results{color:#819694!important}
+.friend-request-row,.parental-request-card{background:#fffdf8!important;border-color:#e2e8df!important;border-radius:15px!important}
+.sticker-keyboard-help{background:#f7f0df!important;color:#7d785f!important;border-color:#e9dfc5!important}
+@media(max-width:1050px){
+ #main-content{margin-left:0!important;padding:102px 24px 90px!important}
+ .sidebar{display:none!important}
+ .hero{min-height:300px!important}
+ .splash-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:680px){
+ .topbar{height:64px!important;padding:0 15px!important}
+ .brand{font-size:21px!important}
+ .brand-icon{width:32px!important;height:32px!important}
+ #main-content{padding:82px 14px 92px!important}
+ .hero{grid-template-columns:1fr!important;min-height:0!important;padding:24px 20px!important;gap:0!important;border-radius:22px 22px 22px 6px!important}
+ .hero h1{font-size:clamp(39px,11vw,54px)!important;letter-spacing:-2px!important}
+ .hero-art{height:220px!important;max-width:340px!important;margin:5px auto -4px!important}
+ .hero:before{right:-100px!important;top:auto!important;bottom:-150px!important}
+ .hero:after{width:100px!important;height:100px!important;right:5%!important}
+ .splash-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:20px 0!important}
+ .splash-home-tile{min-height:88px!important;padding:11px!important;gap:8px!important}
+ .splash-tile-icon{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:18px!important}
+ .splash-tile-copy strong{font-size:12px!important}
+ .splash-tile-copy small{font-size:10px!important}
+ .splash-tile-arrow{font-size:14px!important}
+ .section{padding-top:34px!important}
+ .section-head{align-items:flex-start!important}
+ .section-head h2,.section h2{font-size:29px!important}
+ .video-grid,.shorts-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .search-form,.marketplace-toolbar{flex-direction:column!important}
+ .search-form .button,.marketplace-toolbar .button{width:100%!important}
+ .messaging-layout{grid-template-columns:1fr!important}
+ .conversation-panel,.chat-panel{min-width:0!important}
+ .status-compose,.status-feed-wrap{padding:14px!important}
+ .mobile-nav,.mobile-bottom-nav{padding-bottom:env(safe-area-inset-bottom)!important}
+}
+@media(max-width:390px){
+ .hero{padding:20px 16px!important}
+ .splash-home-tile{padding:9px!important}
+ .splash-tile-copy small{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+/* Nota: no seleccionar ni modificar .banano-loader ni sus elementos. */
+
+
+/* SPLASH — VIOLET CLUB
+   Identidad elegida: propuesta violeta/púrpura.
+   Se conserva el HTML funcional y todos los flujos de la aplicación.
+   La pantalla de carga Banano Estudio no se modifica. */
+:root{
+ color-scheme:light!important;
+ --bg:#f7f4ff!important;--panel:#ffffff!important;--panel-light:#f2edff!important;
+ --text:#292044!important;--muted:#827a9c!important;--primary:#8151df!important;
+ --cyan:#a78bfa!important;--border:#e6def8!important;
+ --sp-purple:#8151df;--sp-violet:#a96af0;--sp-lilac:#eee5ff;
+ --sp-ink:#292044;--sp-soft:#faf8ff;--sp-pink:#f7dff2;--sp-blue:#e5eaff;
+}
+html,body{background:#f7f4ff!important;color:#292044!important}
+body{
+ background:
+  radial-gradient(ellipse at 10% 8%,#eee4ff 0,transparent 30rem),
+  radial-gradient(ellipse at 95% 40%,#f8e7fb 0,transparent 28rem),
+  #f7f4ff!important;
+ color:#292044!important;
+}
+::selection{background:#d9c5ff!important;color:#33205e!important}
+:focus-visible{outline:3px solid #a985ef!important;outline-offset:3px!important}
+
+/* Cabecera y marca */
+.topbar{background:#ffffffed!important;border-bottom:1px solid #e9e1f7!important;
+ box-shadow:0 5px 24px #4b32750c!important;backdrop-filter:blur(16px)!important}
+.brand{color:#2d2050!important}
+.brand b{background:#eee4ff!important;color:#8051c9!important}
+.header-profile-button,.header-support-button{background:#fff!important;color:#51416f!important;border:1px solid #e7def7!important;box-shadow:none!important}
+.header-support-icon{background:#eee4ff!important;color:#8051df!important}
+.header-profile-avatar{border:2px solid #cdb7fa!important}
+
+/* Menú lateral y navegación */
+.sidebar{background:#fff!important;border-right:1px solid #e9e1f7!important;box-shadow:5px 0 24px #4b327508!important}
+.sidebar-search-wrap{background:#f7f3ff!important;border:1px solid #e7def8!important;border-radius:16px!important;box-shadow:none!important}
+.sidebar-search-wrap input{background:transparent!important;color:#392b5c!important;border:0!important}
+.sidebar-search-wrap>span{color:#956cdb!important}
+.sidebar-search-hint{color:#9a91ae!important}
+.sidebar-group-title{color:#a095b5!important;letter-spacing:1.8px!important}
+.sidebar-group-chevron{color:#aa8de0!important}
+.side-link{background:transparent!important;color:#66577f!important;border:1px solid transparent!important;border-radius:13px!important;box-shadow:none!important}
+.side-link span{background:#f0eaff!important;color:#8a5bdb!important;border-radius:11px!important}
+.side-link:hover{background:#f8f4ff!important;border-color:#ece3fb!important}
+.side-link.active{background:linear-gradient(100deg,#eee5ff,#f8f3ff)!important;border-color:#e6d8ff!important;color:#6335b2!important;box-shadow:none!important}
+.side-link.active span{background:#d9c7ff!important;color:#683cc0!important}
+.side-link small,.nav-count{background:#f8dff1!important;color:#a34d8c!important}
+
+/* Área principal y secciones */
+#main-content{color:#30234f!important}
+.section-head h2,.section h2{color:#30234f!important;font-family:Inter,"Segoe UI",sans-serif!important;font-weight:850!important;letter-spacing:-.8px!important}
+.section-head h2:after{background:linear-gradient(90deg,#8b5be2,#d49bea)!important}
+.section .eyebrow,.eyebrow{color:#9b83bf!important}
+
+/* Portada violeta del boceto elegido */
+.hero{
+ background:linear-gradient(112deg,#5420a5 0%,#7628c5 47%,#b34de0 100%)!important;
+ border:1px solid #a86de1!important;border-radius:25px!important;
+ box-shadow:0 8px 0 #e2d3fa!important;color:#fff!important;
+}
+.hero:before{border-color:#ffffff38!important;box-shadow:0 0 0 28px #ffffff12,0 0 0 58px #ffffff0b!important}
+.hero:after{background:#e6b7ff!important;opacity:.23!important}
+.hero .eyebrow{color:#e9d7ff!important}
+.hero h1{color:#fff!important}
+.hero h1 span{color:#f2d4ff!important}
+.hero .muted{color:#f0e5ff!important}
+.hero-cta{background:#fff!important;color:#6732b3!important;border:1px solid #f0ddff!important;box-shadow:0 4px 0 #d6b5f3!important}
+.hero-cta:hover{box-shadow:0 6px 0 #d6b5f3!important}
+.hero-art img{filter:drop-shadow(0 14px 22px #2a075c38)!important}
+.hero-sticker{color:#f4d6ff!important}
+
+/* Accesos y paneles de inicio */
+.splash-home-tile{background:#fff!important;color:#39295c!important;border:1px solid #e8e0f7!important;box-shadow:0 5px 18px #583a7c0c!important}
+.splash-home-tile:hover{border-color:#cbb2f5!important;box-shadow:0 9px 24px #583a7c16!important}
+.splash-tile-icon{background:#eee5ff!important;color:#8051d7!important}
+.splash-home-shorts .splash-tile-icon{background:#f8e4f3!important;color:#b85d9e!important}
+.splash-home-states .splash-tile-icon{background:#e8e7ff!important;color:#6965c4!important}
+.splash-home-market .splash-tile-icon{background:#f4eaff!important;color:#9862c9!important}
+.splash-tile-copy strong{color:#39295c!important}
+.splash-tile-copy small{color:#9286a9!important}
+.splash-tile-arrow{color:#9a78d1!important}
+
+/* Publicaciones, videos, Shorts, catálogo y comunidad */
+.video-card,.short-card,.youtube-short-card,.marketplace-card,.friend-card,.conversation-item,
+.status-story-card,.content-panel,.conversation-panel,.chat-panel,.status-compose,.status-feed-wrap,
+.status-stories-panel,.module-coming-soon,.settings-request-inbox,.profile-card,.settings-panel,
+.marketplace-request-card,.admin-user-card,.aureon-tool-card,.aureon-stat-tile,.aureon-module-row,
+.aureon-premium-benefit{
+ background:#fff!important;color:#382a59!important;border:1px solid #e8e0f7!important;
+ border-radius:17px!important;box-shadow:0 5px 18px #5038790b!important
+}
+.video-card:hover,.short-card:hover,.marketplace-card:hover,.friend-card:hover{border-color:#cbb4f2!important;box-shadow:0 9px 24px #50387916!important}
+.video-thumbnail,.marketplace-card-image,.short-preview{background:#eee8fb!important}
+.video-info,.marketplace-card-copy,.short-info,.video-info h3,.marketplace-card-copy h3,.short-info strong{color:#382a59!important}
+.marketplace-card-price,.marketplace-detail-price{color:#8051c8!important}
+.marketplace-toolbar{gap:10px!important}
+.marketplace-safety-note,.marketplace-result-count,.shorts-feed-status,.shorts-result-count{color:#9286a9!important}
+.vision-category{background:#fff!important;color:#75648f!important;border:1px solid #e8e0f7!important;border-radius:30px!important}
+.vision-category.active{background:#eee4ff!important;color:#713fc0!important;border-color:#d7c2fb!important}
+#video-grid>p,#youtube-results>p,#shorts-grid>p,.marketplace-empty{
+ background:linear-gradient(120deg,#f2ebff,#fff7fd)!important;border:1px dashed #d8c6f1!important;color:#8b7aa6!important;border-radius:18px!important
+}
+
+/* Botones y formularios */
+.button,.auth-submit{background:linear-gradient(105deg,#7540cf,#a24fe0)!important;color:#fff!important;
+ border:1px solid #8d5bd8!important;border-radius:13px!important;box-shadow:0 3px 0 #5d2eaa!important;font-weight:800!important}
+.button:hover:not(:disabled),.auth-submit:hover:not(:disabled){transform:translateY(-2px)!important;box-shadow:0 5px 0 #5d2eaa!important;filter:none!important}
+.button-outline{background:#f5f0ff!important;color:#7545c4!important;border:1px solid #e2d5f8!important;box-shadow:none!important}
+.button-danger{background:#fff0f4!important;color:#b44f72!important;border:1px solid #f4d5e1!important;box-shadow:none!important}
+.text-button{color:#8552d0!important}
+input,textarea,select{background:#fff!important;color:#392b5c!important;border:1px solid #e4dcf2!important;border-radius:12px!important;box-shadow:none!important}
+input::placeholder,textarea::placeholder{color:#a49ab5!important}
+input:focus,textarea:focus,select:focus{border-color:#a982e8!important;box-shadow:0 0 0 3px #a982e822!important}
+label{color:#66577f!important}
+
+/* Mensajes y conversaciones */
+.conversation-heading,.chat-header,.message-form{background:#f7f3ff!important;border-color:#e8e0f7!important;color:#392b5c!important}
+.conversation-list,.message-list{background:#fff!important}
+.conversation-item{background:transparent!important;border:0!important;border-bottom:1px solid #f0ebf7!important;border-radius:0!important;box-shadow:none!important}
+.conversation-item:hover,.conversation-item.active{background:#f6f1ff!important}
+.conversation-copy strong,.chat-identity-copy strong{color:#392b5c!important}
+.chat-presence,.presence-line{color:#9286a9!important}
+.presence-online{background:#8ccda7!important}
+.message-row.mine .message-bubble,.message-bubble.mine{background:#eee4ff!important;color:#56328b!important;border:1px solid #e0d0fb!important;border-radius:17px 17px 5px 17px!important}
+.message-row:not(.mine) .message-bubble{background:#f7f2fb!important;color:#514267!important;border:1px solid #eee6f5!important;border-radius:17px 17px 17px 5px!important}
+.message-tools,.message-picker-panel,.message-picker-unified{background:#fff!important;border-color:#e7def7!important;color:#392b5c!important}
+.message-picker-tab.active{background:#eee4ff!important;color:#7545c4!important}
+.message-form textarea{background:#fff!important}
+.chat-empty{color:#8b7aa6!important}
+.chat-empty .large-icon{background:#eee5ff!important;color:#8754d2!important}
+
+/* Historias, estados, llamadas */
+.status-stories-panel,.status-compose,.status-feed-wrap{padding:18px!important}
+.status-story-button,.status-story-card{background:#fff!important;border:1px solid #e8e0f7!important}
+.status-story-avatar{border:3px solid #c8b0f1!important}
+.status-card,.status-update-row{background:#fff!important;border:1px solid #e8e0f7!important;border-radius:16px!important}
+.status-viewer-dialog,.status-camera-dialog{background:#fff!important;color:#392b5c!important;border:1px solid #e8e0f7!important;border-radius:22px!important}
+.status-viewer-shell,.status-camera-shell{background:#f8f5ff!important;color:#392b5c!important}
+.status-viewer-header,.status-camera-header{background:#fff!important;border-color:#e8e0f7!important}
+#call-dialog{background:#f7f4ff!important;border:1px solid #e5dcf5!important;border-radius:24px!important}
+.call-screen{background:linear-gradient(145deg,#5c29a9,#9d4bd0)!important;color:#fff!important}
+.call-topbar{background:#ffffff1c!important;color:#fff!important;border-color:#ffffff35!important}
+.call-brand{color:#f2ddff!important}
+.call-live-indicator{background:#fff!important;color:#7952a6!important;border:1px solid #e7def7!important}
+.call-avatar{background:#dfd0ff!important;color:#6339a9!important;box-shadow:none!important}
+.call-control{background:#fff!important;color:#76529b!important;border:1px solid #e8def7!important;box-shadow:0 3px 12px #28104d18!important}
+.call-control.call-accept{background:#dff3e7!important;color:#43875f!important}
+.call-control.call-reject,.call-control.call-end{background:#f9dce8!important;color:#a84f75!important}
+.call-media{background:#eee7fa!important;border:1px solid #dfd2f0!important;border-radius:18px!important}
+
+/* Ajustes, privacidad, cuenta y soporte */
+.settings-section>.content-panel,.settings-section .content-panel,.parental-panel,.parental-manager,
+.friends-panel,.appearance-panel,.profile-settings-panel,.privacy-security-content,
+.settings-request-group,.settings-request-inbox-head,.account-security-row,.profile-settings-row,
+.group-avatar-settings-list,.aureon-module-intro,.aureon-module-content,.aureon-module-section,
+.aureon-module-list,.aureon-notification-item,.aureon-premium-notice,.aureon-privacy-note,
+.aureon-notification-summary,.aureon-notification-preview,.aureon-module-stats{
+ background:#fff!important;color:#392b5c!important;border-color:#e8e0f7!important;border-radius:16px!important;box-shadow:none!important
+}
+.settings-section h3,.settings-section h4,.content-panel h3,.content-panel h4,
+.aureon-module-section h3,.aureon-module-intro h2{color:#392b5c!important}
+.privacy-security-accordion{background:#fff!important;border:1px solid #e8e0f7!important}
+.privacy-security-accordion summary{color:#66577f!important}
+.theme-option,.theme-options button{background:#f7f3ff!important;color:#755d99!important;border:1px solid #e7def7!important}
+.theme-option.active{background:#eee4ff!important;border-color:#d7c2fb!important}
+.profile-settings-avatar,.avatar-frame{border-color:#ccb4f1!important}
+.friend-status-badge{background:#e8f6ed!important;color:#528d68!important}
+.account-security-summary,.account-security-row{color:#66577f!important}
+.aureon-premium-benefit{background:#f6efff!important}
+.aureon-xp-track{background:#eee8f6!important}
+.aureon-xp-track span{background:#a985e5!important}
+.aureon-notification-toast{background:#fff!important;color:#392b5c!important;border:1px solid #e7def7!important;box-shadow:0 10px 30px #39205c1a!important}
+.splash-notification-prompt{background:#f0e8ff!important;color:#6844a0!important;border:1px solid #e1d2fa!important;border-radius:15px!important}
+.support-header,.support-intro,.support-shell,.support-messages{background:#fff!important;color:#392b5c!important;border-color:#e8e0f7!important}
+.support-brand-icon,.notification-welcome-icon{background:#eee5ff!important;color:#8754d2!important}
+.support-message{background:#f4efff!important;color:#5a4777!important}
+.support-contact{background:#faeff8!important;border-color:#f0def0!important}
+
+/* Ventanas de acceso y diálogos */
+dialog,.support-dialog,.marketplace-dialog,.user-info-dialog,#auth-dialog.auth-dialog{
+ background:#fff!important;color:#392b5c!important;border:1px solid #e6ddf5!important;border-radius:22px!important;
+ box-shadow:0 24px 80px #39205c28!important
+}
+dialog::backdrop{background:#25133f66!important;backdrop-filter:blur(5px)!important}
+.dialog-close button,.dialog-close button:hover{background:#f4efff!important;color:#76549f!important;border:1px solid #e8def7!important;border-radius:50%!important}
+#auth-dialog .auth-shell{background:#fff!important}
+#auth-dialog .auth-brand-panel{background:linear-gradient(145deg,#5523a0,#a64ed2)!important;color:#fff!important}
+#auth-dialog .auth-brand-panel h2,#auth-dialog .auth-brand-copy,#auth-dialog .auth-brand-kicker{color:#fff!important}
+#auth-dialog .auth-brand-orbit,#auth-dialog .auth-brand-glow{opacity:.2!important}
+#auth-dialog .auth-form-panel{background:#fff!important;color:#392b5c!important}
+#auth-dialog .auth-form-heading h2{color:#392b5c!important}
+#auth-dialog .auth-secure-note{background:#f7f2ff!important;color:#82749b!important;border-color:#e8e0f7!important}
+
+/* Menú móvil y utilidades */
+.mobile-nav,.mobile-bottom-nav,.mobile-menu-panel{background:#fff!important;color:#392b5c!important;border-color:#e8e0f7!important;box-shadow:0 -5px 25px #39205c10!important}
+.mobile-nav button,.mobile-menu-group-items button{color:#77658f!important}
+.mobile-nav button.active{color:#7947c5!important}
+.mobile-nav button:nth-child(3){background:#eee4ff!important;color:#7041bb!important;border-radius:14px!important}
+.mobile-menu-panel{border-radius:22px 22px 0 0!important}
+.mobile-menu-group-title{color:#9889ad!important}
+.module-status-pill{background:#f5eafa!important;color:#9563ae!important;border:1px solid #ead9f2!important}
+.sidebar-no-results{color:#9589aa!important}
+.friend-request-row,.parental-request-card{background:#fff!important;border-color:#e8e0f7!important;border-radius:15px!important}
+.sticker-keyboard-help{background:#f7f1ff!important;color:#796591!important;border-color:#e8def7!important}
+
+/* Adaptación */
+@media(max-width:1050px){
+ #main-content{margin-left:0!important;padding:102px 24px 90px!important}
+ .sidebar{display:none!important}
+}
+@media(max-width:680px){
+ #main-content{padding:82px 14px 92px!important}
+ .hero{min-height:0!important;padding:24px 20px!important}
+ .hero h1{font-size:clamp(39px,11vw,54px)!important;letter-spacing:-2px!important}
+ .hero-art{height:220px!important;max-width:340px!important;margin:5px auto -4px!important}
+ .splash-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .video-grid,.shorts-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .messaging-layout{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+/* Banano loader deliberately untouched. */
