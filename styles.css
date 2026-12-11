@@ -4070,6 +4070,22 @@ dialog::backdrop{background:#25133f66!important;backdrop-filter:blur(5px)!import
 .video-subscribe-button{background:var(--accent,#e7f3ff);color:var(--text,#17212b);border-color:transparent}
 .video-subscribe-button.is-subscribed{background:transparent;color:inherit;border-color:var(--line,rgba(128,128,128,.3))}
 .video-subscribe-button:disabled{opacity:.65;cursor:default}
+.video-subscribe-button{
+  background:#087f8c!important;
+  color:#ffffff!important;
+  border:1px solid #087f8c!important;
+  opacity:1!important;
+  filter:none!important;
+  text-shadow:none!important;
+  -webkit-text-fill-color:#ffffff!important;
+  font-weight:750!important;
+  min-height:40px;
+  padding:9px 17px!important;
+  box-shadow:0 2px 0 rgba(0,0,0,.16)!important;
+}
+.video-subscribe-button:hover:not(:disabled){background:#066875!important;border-color:#066875!important}
+.video-subscribe-button.is-subscribed{background:#e2f3f4!important;color:#075b63!important;-webkit-text-fill-color:#075b63!important;border-color:#9acfd2!important}
+.video-subscribe-button:disabled{opacity:1!important;cursor:default}
 .video-channel-subscriber-count{opacity:.72;font-size:.78rem}
 .video-comments-title{font-size:.9rem}
 .video-comments-list{display:grid;gap:9px}
