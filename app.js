@@ -1720,6 +1720,11 @@ supabase.auth.onAuthStateChange((event, session) => {
   });
 });
 
+function slugifyVideoFolderName(value) {
+  return String(value || "Mi carpeta").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "mi-carpeta";
+}
+
 // PUBLICAR
 function openUpload() {
   if (!currentUser) {
@@ -1778,8 +1783,13 @@ uploadForm?.addEventListener("submit", async (event) => {
   try {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
 
+    const folderName = slugifyVideoFolderName(
+      currentProfile?.display_name || currentProfile?.username ||
+      currentUser.user_metadata?.display_name || currentUser.user_metadata?.username ||
+      currentUser.email?.split("@")[0] || "Mi carpeta"
+    );
     storagePath =
-      `${currentUser.id}/${crypto.randomUUID()}-${safeName}`;
+      `${currentUser.id}/${folderName}/${crypto.randomUUID()}-${safeName}`;
 
     const { error: uploadError } = await supabase.storage
       .from("videos")
@@ -1901,6 +1911,56 @@ async function createVideoCard(video, isShort = false) {
   const status = document.createElement("p");
   status.className = "muted";
   status.textContent = video.published === true ? "Publicado" : "No publicado";
+
+  const belongsToOwnFolder = Boolean(currentUser && video.user_id === currentUser.id &&
+    typeof video.storage_path === "string" && video.storage_path.startsWith(currentUser.id + "/"));
+  if (belongsToOwnFolder && video.published === true) {
+    const actions = document.createElement("details");
+    actions.className = "video-owner-actions";
+    const summary = document.createElement("summary");
+    summary.textContent = "⋯";
+    summary.setAttribute("aria-label", "Opciones de tu video");
+    const menu = document.createElement("div");
+    menu.className = "video-owner-menu";
+    const rename = document.createElement("button");
+    rename.type = "button";
+    rename.textContent = "Editar título";
+    rename.addEventListener("click", async () => {
+      actions.open = false;
+      const nextTitle = window.prompt("Nuevo título del video:", video.title || "");
+      if (nextTitle === null) return;
+      const cleanTitle = nextTitle.trim();
+      if (!cleanTitle) { window.alert("El título no puede quedar vacío."); return; }
+      if (cleanTitle.length > 120) { window.alert("El título admite hasta 120 caracteres."); return; }
+      rename.disabled = true;
+      const { error } = await supabase.from("videos").update({ title: cleanTitle })
+        .eq("id", video.id).eq("user_id", currentUser.id);
+      rename.disabled = false;
+      if (error) { window.alert("No se pudo editar el título: " + error.message); return; }
+      video.title = cleanTitle;
+      heading.textContent = cleanTitle;
+      showMessage($("#upload-message"), "Título actualizado.");
+    });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger";
+    remove.textContent = "Eliminar video";
+    remove.addEventListener("click", async () => {
+      actions.open = false;
+      if (!window.confirm("¿Eliminar este video de tu carpeta y de Splash? Esta acción no se puede deshacer.")) return;
+      remove.disabled = true;
+      const { error: storageError } = await supabase.storage.from("videos").remove([video.storage_path]);
+      if (storageError) { remove.disabled = false; window.alert("No se pudo borrar el archivo: " + storageError.message); return; }
+      const { error: rowError } = await supabase.from("videos").delete()
+        .eq("id", video.id).eq("user_id", currentUser.id);
+      if (rowError) { remove.disabled = false; window.alert("Se borró el archivo, pero no el registro: " + rowError.message); return; }
+      card.remove();
+      if (!$("#video-grid")?.children.length) showEmpty($("#video-grid"), "Todavía no hay videos publicados. ¡Puedes compartir el primero!");
+    });
+    menu.append(rename, remove);
+    actions.append(summary, menu);
+    card.append(actions);
+  }
 
   const play = document.createElement("button");
   play.type = "button";
