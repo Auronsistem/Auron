@@ -114,9 +114,10 @@ function themeStorageKey() {
 
 function readThemePreference() {
   try {
-    return localStorage.getItem(themeStorageKey()) === "light" ? "light" : "dark";
+    const saved = localStorage.getItem(themeStorageKey());
+    return saved === "dark" ? "dark" : "light";
   } catch (_) {
-    return "dark";
+    return "light";
   }
 }
 
