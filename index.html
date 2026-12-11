@@ -4,13 +4,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5fbff">
+  <meta name="theme-color" content="#f7f4ff">
   <link rel="manifest" href="./manifest.json?v=3">
   <link rel="apple-touch-icon" href="./icons/aureon.svg?v=4">
   <title>Splash</title>
   <meta name="description" content="Splash: conecta, comparte y descubre.">
-  <link rel="stylesheet" href="styles.css?v=62">
-  <link rel="stylesheet" href="splash-social-design.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=63">
   <link rel="icon" href="./icons/banano-estudio.svg?v=2">
 </head>
 <body>
@@ -52,7 +51,7 @@
 
     <div class="sidebar-featured-links" aria-label="Accesos directos">
       <a href="#inicio" class="side-link active" data-search-terms="inicio principal comunidad feed"><span>⌂</span> Inicio</a>
-      <a href="#shorts" class="side-link" data-search-terms="shorts videos cortos verticales"><span>▣</span> Shorts</a>
+      <a href="#videos" class="side-link" data-search-terms="videos publicaciones comunidad"><span>▷</span> Videos</a>
     </div>
     <div class="sidebar-group" data-sidebar-group="principal">
       <button type="button" class="sidebar-group-title" aria-expanded="false" aria-controls="sidebar-group-items-principal"><span class="sidebar-group-chevron" aria-hidden="true">▸</span><span>CATÁLOGO</span></button>
@@ -143,9 +142,9 @@
         <span class="splash-tile-copy"><strong>Mensajes</strong><small>Conversaciones privadas</small></span>
         <span class="splash-tile-arrow" aria-hidden="true">↗</span>
       </a>
-      <a class="splash-home-tile splash-home-shorts" href="#shorts">
+      <a class="splash-home-tile splash-home-shorts" href="#videos">
         <span class="splash-tile-icon" aria-hidden="true">▷</span>
-        <span class="splash-tile-copy"><strong>Shorts</strong><small>Videos de la comunidad</small></span>
+        <span class="splash-tile-copy"><strong>Videos</strong><small>Publicaciones de la comunidad</small></span>
         <span class="splash-tile-arrow" aria-hidden="true">↗</span>
       </a>
       <a class="splash-home-tile splash-home-states" href="#videos">
@@ -164,60 +163,12 @@
     <!-- VIDEOS -->
     <section class="section" id="videos">
       <div class="section-head">
-        <div>
-          
-          <h2>Splash Vision</h2>
-        </div>
+        <div><p class="eyebrow">PUBLICACIONES DE SPLASH</p><h2>Videos de la comunidad</h2><p class="muted">Comparte tus videos y descubre lo que publica la comunidad.</p></div>
+        <button id="videos-publish-open" class="button" type="button">＋ Publicar video</button>
       </div>
 
       <div class="video-grid" id="video-grid">
         <p class="muted">Los videos aparecerán aquí cuando se conecte el catálogo.</p>
-      </div>
-    </section>
-
-    <!-- YOUTUBE -->
-    <section class="section" id="youtube" hidden>
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">DESCUBRIMIENTO MULTIFUENTE</p>
-          <h2>Explorar vídeos</h2>
-        </div>
-      </div>
-
-      <form id="youtube-search-form" class="search-form">
-        <input
-          id="youtube-search"
-          type="search"
-          placeholder="Busca animación, humor, deportes, música, tecnología..."
-          aria-label="Buscar videos de YouTube"
-        >
-        <button class="button" type="submit">Buscar</button>
-      </form>
-
-      <div class="vision-category-bar" role="group" aria-label="Categorías de SPLASH VISION">
-        <button type="button" class="vision-category active" data-vision-category="all">Todo</button>
-        
-        <button type="button" class="vision-category" data-vision-category="humor">Humor</button>
-        <button type="button" class="vision-category" data-vision-category="sports">Deportes</button>
-        <button type="button" class="vision-category" data-vision-category="music">Música</button>
-        <button type="button" class="vision-category" data-vision-category="tech">Tecnología</button>
-      </div>
-      <div id="youtube-results" class="video-grid">
-        <p class="muted">Busca videos para descubrir contenido.</p>
-      </div>
-    </section>
-
-    <!-- SHORTS -->
-    <section class="section" id="shorts">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">FEED VERTICAL</p>
-          <h2>Vision Shorts</h2>
-        </div>
-      </div>
-
-      <div id="shorts-grid" class="shorts-grid">
-        <p class="muted">Los Shorts de la comunidad aparecerán aquí.</p>
       </div>
     </section>
 
@@ -673,7 +624,7 @@
     <button type="button" data-mobile-section="inicio"><span>⌂</span><small>Inicio</small></button>
     <button type="button" data-mobile-section="mensajes"><span>☁</span><small>Mensajes</small></button>
     <button type="button" id="mobile-upload"><span>＋</span><small>Publicar</small></button>
-    <button type="button" data-mobile-section="shorts"><span>▣</span><small>Shorts</small></button>
+    <button type="button" data-mobile-section="videos"><span>▷</span><small>Videos</small></button>
     <button type="button" id="mobile-menu-toggle" aria-expanded="false" aria-controls="mobile-menu-panel"><span>☰</span><small>Menú</small></button>
   </nav>
 
@@ -684,7 +635,7 @@
     </form>
 
     <p class="eyebrow">SPLASH</p>
-    <h2>Publicar contenido</h2>
+    <h2>Publicar video</h2>
 
     <form id="upload-form">
       <label for="upload-title">Título</label>
@@ -692,12 +643,6 @@
 
       <label for="upload-description">Descripción</label>
       <textarea id="upload-description" maxlength="2000"></textarea>
-
-      <label for="upload-type">Tipo de publicación</label>
-      <select id="upload-type" required>
-        <option value="video">Video normal</option>
-        <option value="short">Short</option>
-      </select>
 
       <label for="upload-maturity">Clasificación de edad del video</label>
       <select id="upload-maturity" required>
@@ -717,11 +662,11 @@
       >
 
       <p class="notice">
-        Tu publicación será revisada antes de aparecer públicamente.
+        Tu video se publicará automáticamente cuando termine de subirse y guardarse.
       </p>
 
       <button class="button full" type="submit">
-        Enviar a revisión
+        Publicar ahora
       </button>
 
       <p id="upload-message" class="notice" aria-live="polite"></p>
@@ -916,6 +861,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=135"></script>
+  <script type="module" src="app.js?v=136"></script>
 </body>
 </html>
