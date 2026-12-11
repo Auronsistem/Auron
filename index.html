@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./icons/aureon.svg?v=4">
   <title>Splash</title>
   <meta name="description" content="Splash: conecta, comparte y descubre.">
-  <link rel="stylesheet" href="styles.css?v=74">
+  <link rel="stylesheet" href="styles.css?v=75">
   <link rel="icon" href="./icons/banano-estudio.svg?v=2">
 </head>
 <body>
@@ -112,6 +112,13 @@
       <button type="button" class="side-link" id="open-parental-settings-link" data-search-terms="controles parentales familia seguridad apoderado supervisión"><span>🛡</span> Controles parentales</button>
       <button type="button" class="side-link settings-nav-button" id="open-settings-link"><span>⚙</span> Configuración <span id="friend-request-count" class="nav-count" hidden></span></button>
     
+      </div>
+    </div>
+    <div class="sidebar-group admin-sidebar-group" id="admin-sidebar-group" hidden data-sidebar-group="administrator">
+      <button type="button" class="sidebar-group-title" aria-expanded="false" aria-controls="sidebar-group-items-administrator"><span class="sidebar-group-chevron" aria-hidden="true">▸</span><span>ADMINISTRADOR</span></button>
+      <div class="sidebar-group-items" id="sidebar-group-items-administrator" hidden>
+        <button type="button" class="side-link" data-section="admin-users" data-search-terms="usuarios cuentas correos directorio"><span>👥</span> Usuarios</button>
+        <button type="button" class="side-link" data-section="admin-create" data-search-terms="crear cuentas registrar usuarios"><span>＋</span> Crear cuentas</button>
       </div>
     </div>
     <p id="sidebar-no-results" class="sidebar-no-results" hidden>No se encontraron funciones.</p>
@@ -473,16 +480,6 @@
       </div>
         </div>
       </details>
-      <section class="content-panel admin-user-directory" id="admin-user-directory-panel" hidden>
-        <div class="admin-user-directory-head">
-          <div><p class="eyebrow">SOLO ADMINISTRACIÓN</p><h3>👥 Usuarios registrados</h3>
-            <p class="muted">Consulta los nombres de usuario y las fechas de actualización de las cuentas.</p></div>
-          <button id="admin-user-directory-refresh" class="button button-outline" type="button">↻ Actualizar</button>
-        </div>
-        <p id="admin-user-directory-summary" class="notice" aria-live="polite"></p>
-        <div id="admin-user-directory-list" class="admin-user-directory-list"><p class="muted">Cargando usuarios…</p></div>
-        <p class="muted admin-user-directory-note">Por seguridad, las contraseñas nunca se muestran ni se guardan en este directorio. Solo se registra la fecha de su último cambio.</p>
-      </section>
       <div class="content-panel" id="settings-session-panel">
         <p class="eyebrow">TU CUENTA</p>
         <h3>🚪 Sesión</h3>
@@ -574,6 +571,30 @@
     </section>
 
 
+    <section class="section admin-section" id="administrador" hidden>
+      <div class="section-head"><div><p class="eyebrow">ZONA PRIVADA</p><h2>🛡 Administrador</h2><p class="muted">Gestión de cuentas de SPLASH.</p></div><span class="module-status-pill">Acceso restringido</span></div>
+      <div class="admin-tabs" role="tablist" aria-label="Herramientas de administración">
+        <button type="button" class="button admin-tab-button" data-section="admin-users" aria-selected="true">👥 Usuarios</button>
+        <button type="button" class="button button-outline admin-tab-button" data-section="admin-create" aria-selected="false">＋ Crear cuentas</button>
+      </div>
+      <section class="content-panel admin-user-directory" id="admin-users-panel">
+        <div class="admin-user-directory-head"><div><p class="eyebrow">DIRECTORIO DE CUENTAS</p><h3>👥 Usuarios registrados</h3><p class="muted">Correos y actividad de las cuentas creadas en SPLASH.</p></div><button id="admin-user-directory-refresh" class="button button-outline" type="button">↻ Actualizar</button></div>
+        <p id="admin-user-directory-summary" class="notice" aria-live="polite"></p>
+        <div id="admin-user-directory-list" class="admin-user-directory-list"><p class="muted">Carga el directorio para ver las cuentas.</p></div>
+        <p class="muted admin-user-directory-note">Las contraseñas no se muestran ni se almacenan en este directorio. Supabase Auth las protege.</p>
+      </section>
+      <section class="content-panel admin-create-panel" id="admin-create-panel" hidden>
+        <p class="eyebrow">NUEVA CUENTA</p><h3>＋ Crear cuentas</h3>
+        <p class="muted">Crea una cuenta con correo y contraseña. Quedará registrada en Supabase Auth y podrá entrar desde el formulario habitual de inicio de sesión.</p>
+        <form id="admin-create-account-form" class="admin-create-account-form" autocomplete="off">
+          <label for="admin-account-email">Usuario (correo electrónico)</label><input id="admin-account-email" name="email" type="email" autocomplete="off" placeholder="usuario@correo.com" required>
+          <label for="admin-account-password">Contraseña elegida</label><input id="admin-account-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Mínimo 8 caracteres" required>
+          <p class="muted">La contraseña se envía de forma segura a Supabase Auth; no se guarda en texto visible.</p>
+          <button id="admin-create-account-submit" class="button" type="submit">Crear cuenta</button><p id="admin-create-account-status" class="notice" aria-live="polite"></p>
+        </form>
+      </section>
+    </section>
+
     <!-- DIRECTORIO DE FUNCIONES NUEVAS -->
     <section class="section aureon-module-section" id="aureon-module-page" hidden aria-live="polite">
       <div class="section-head">
@@ -652,6 +673,12 @@
           <button type="button" id="mobile-menu-parental">🛡 Controles parentales</button>
           <button type="button" id="mobile-menu-settings">⚙ Configuración</button>
         </div>
+      <div class="mobile-menu-group admin-mobile-group" id="mobile-admin-group" hidden>
+        <button class="mobile-menu-group-title" type="button" data-mobile-group-toggle="mobile-group-administrator" aria-expanded="false"><span class="sidebar-group-chevron">▸</span> ADMINISTRADOR</button>
+        <div id="mobile-group-administrator" class="mobile-menu-group-items" hidden>
+          <button type="button" data-mobile-section="admin-users">👥 Usuarios</button><button type="button" data-mobile-section="admin-create">＋ Crear cuentas</button>
+        </div>
+      </div>
       </div>
     </div>
   </section>
@@ -909,6 +936,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=145"></script>
+  <script type="module" src="app.js?v=146"></script>
 </body>
 </html>
