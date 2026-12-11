@@ -8513,45 +8513,58 @@ async function splashRefreshLikeState(videoId, likeButton) {
 }
 
 async function splashRefreshChannelSubscriptionState(channelId, button, countNode) {
-  if (!channelId || !currentUser) return { count: 0, subscribed: false };
+  if (!channelId) return { count: 0, subscribed: false };
+  if (!currentUser) {
+    if (button) { button.textContent = "Inicia sesión para suscribirte"; button.disabled = false; }
+    if (countNode) countNode.textContent = "Inicia sesión para ver suscriptores";
+    return { count: 0, subscribed: false };
+  }
   const [countResult, ownResult] = await Promise.all([
     supabase.from("channel_subscriptions").select("subscriber_id", { count: "exact", head: true }).eq("channel_id", channelId),
     supabase.from("channel_subscriptions").select("subscriber_id").eq("channel_id", channelId).eq("subscriber_id", currentUser.id).maybeSingle()
   ]);
-  if (countResult.error) console.warn("No se pudo consultar el contador de suscriptores:", countResult.error);
-  if (ownResult.error) console.warn("No se pudo consultar tu suscripción:", ownResult.error);
+  if (countResult.error || ownResult.error) {
+    console.warn("No se pudo cargar el estado de suscripción:", countResult.error || ownResult.error);
+    if (countNode) countNode.textContent = "No se pudo cargar el contador";
+  }
   const count = Number(countResult.count || 0);
   const subscribed = Boolean(ownResult.data?.subscriber_id);
   if (button) {
-    button.textContent = subscribed ? "✓ Suscrito" : "Suscribirse";
+    button.textContent = channelId === currentUser.id ? "Tu canal" : subscribed ? "✓ Suscrito" : "Suscribirse";
     button.classList.toggle("is-subscribed", subscribed);
     button.setAttribute("aria-pressed", String(subscribed));
     button.disabled = channelId === currentUser.id;
-    if (channelId === currentUser.id) button.textContent = "Tu canal";
+    button.hidden = false;
   }
-  if (countNode) countNode.textContent = count.toLocaleString("es-PE") + (count === 1 ? " suscriptor" : " suscriptores");
+  if (countNode && !countResult.error) countNode.textContent = count.toLocaleString("es-PE") + (count === 1 ? " suscriptor" : " suscriptores");
   return { count, subscribed };
 }
 
 async function splashToggleChannelSubscription(channelId, button, countNode) {
   if (!currentUser) { openAuth(); return; }
-  if (!channelId || channelId === currentUser.id) return;
+  if (!channelId || channelId === currentUser.id || !button) return;
   button.disabled = true;
-  const state = await splashRefreshChannelSubscriptionState(channelId, button, countNode);
-  const result = state.subscribed
-    ? await supabase.from("channel_subscriptions").delete().eq("channel_id", channelId).eq("subscriber_id", currentUser.id)
-    : await supabase.from("channel_subscriptions").insert({ channel_id: channelId, subscriber_id: currentUser.id });
-  if (result.error && result.error.code !== "23505") {
-    console.warn("No se pudo actualizar la suscripción al canal:", result.error);
-    showMessage($("#video-search-status"), "No se pudo actualizar tu suscripción. Inténtalo de nuevo.", true);
+  try {
+    const state = await splashRefreshChannelSubscriptionState(channelId, button, countNode);
+    const result = state.subscribed
+      ? await supabase.from("channel_subscriptions").delete().eq("channel_id", channelId).eq("subscriber_id", currentUser.id)
+      : await supabase.from("channel_subscriptions").insert({ channel_id: channelId, subscriber_id: currentUser.id });
+    if (result.error && result.error.code !== "23505") {
+      console.warn("No se pudo actualizar la suscripción al canal:", result.error);
+      showMessage($("#video-search-status"), "No se pudo actualizar tu suscripción. " + (result.error.message || "Inténtalo de nuevo."), true);
+    }
+    await splashRefreshChannelSubscriptionState(channelId, button, countNode);
+    const publicButton = document.querySelector("#public-channel-subscribe");
+    const publicCount = document.querySelector("#public-channel-subscriber-count");
+    if (publicButton && publicButton.dataset.channelId === channelId && publicButton !== button) {
+      await splashRefreshChannelSubscriptionState(channelId, publicButton, publicCount);
+    }
+  } catch (error) {
+    console.warn("Error al suscribirse al canal:", error);
+    showMessage($("#video-search-status"), "No se pudo completar la suscripción. Inténtalo de nuevo.", true);
+  } finally {
+    if (button.isConnected && button.dataset.channelId !== currentUser?.id) button.disabled = false;
   }
-  await splashRefreshChannelSubscriptionState(channelId, button, countNode);
-  const publicButton = document.querySelector("#public-channel-subscribe");
-  const publicCount = document.querySelector("#public-channel-subscriber-count");
-  if (publicButton && publicButton.dataset.channelId === channelId) {
-    await splashRefreshChannelSubscriptionState(channelId, publicButton, publicCount);
-  }
-  button.disabled = false;
 }
 
 async function splashLoadVideoComments(videoId, list) {
