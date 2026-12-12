@@ -17,6 +17,9 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (selector) => document.querySelector(selector);
 
 let currentUser = null;
+// Estado compartido inicializado antes de cualquier callback de navegación o sesión.
+let splashCommunityRealtimeChannel = null;
+let splashCommunityViewToken = 0;
 let adminDirectoryTimer = null;
 
 let dashboardPresenceTimer = null;
@@ -2899,9 +2902,6 @@ function youtubeVideoId(value) {
   } catch (_) {}
   return null;
 }
-let splashCommunityRealtimeChannel = null;
-let splashCommunityViewToken = 0;
-
 function closeSplashCommunityRealtime() {
   if (!splashCommunityRealtimeChannel) return;
   void supabase.removeChannel(splashCommunityRealtimeChannel);
