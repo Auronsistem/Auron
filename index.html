@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./icons/aureon.svg?v=4">
   <title>Splash</title>
   <meta name="description" content="Splash: conecta, comparte y descubre.">
-  <link rel="stylesheet" href="styles.css?v=82">
+  <link rel="stylesheet" href="styles.css?v=83">
   <link rel="icon" href="./icons/banano-estudio.svg?v=2">
 </head>
 <body>
@@ -122,6 +122,13 @@
         <button type="button" class="side-link" data-section="admin-create" data-search-terms="crear cuentas registrar usuarios"><span>＋</span> Crear cuentas</button>
       </div>
     </div>
+    <div class="sidebar-group sidebar-history-group" data-sidebar-group="history">
+      <button type="button" class="sidebar-group-title sidebar-history-folder" aria-expanded="false" aria-controls="sidebar-group-items-history" data-search-terms="historial me gusta guardados videos favoritos"><span class="sidebar-history-folder-icon" aria-hidden="true">▰</span><span>HISTORIAL</span><span class="sidebar-group-chevron" aria-hidden="true">▸</span></button>
+      <div class="sidebar-group-items" id="sidebar-group-items-history" hidden>
+        <button type="button" class="side-link history-nav-link" data-history-type="liked" data-search-terms="me gusta videos que me gustan likes"><span aria-hidden="true">♥</span> Me gusta</button>
+        <button type="button" class="side-link history-nav-link" data-history-type="saved" data-search-terms="guardados guardar videos marcadores"><span aria-hidden="true">⚑</span> Guardados</button>
+      </div>
+    </div>
     <p id="sidebar-no-results" class="sidebar-no-results" hidden>No se encontraron funciones.</p>
   </aside>
 
@@ -216,6 +223,18 @@
       <div class="video-grid" id="video-grid">
         <p class="muted">Los videos aparecerán aquí cuando se conecte el catálogo.</p>
       </div>
+    </section>
+
+    <!-- HISTORIAL PERSONAL: ME GUSTA Y GUARDADOS -->
+    <section class="section history-page" id="history-page" hidden>
+      <div class="section-head history-page-heading">
+        <div>
+          <p class="eyebrow">TU BIBLIOTECA</p>
+          <h2 id="history-page-title">Me gusta</h2>
+          <p class="muted" id="history-page-description">Los videos a los que les diste Me gusta.</p>
+        </div>
+      </div>
+      <div class="video-grid" id="history-video-grid"></div>
     </section>
 
     <!-- CANAL PÚBLICO DE CREADOR -->
@@ -994,6 +1013,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=153"></script>
+  <script type="module" src="app.js?v=154"></script>
 </body>
 </html>
