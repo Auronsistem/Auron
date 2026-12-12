@@ -1651,6 +1651,7 @@ async function updateSession(session) {
     void syncExistingAureonPushSubscription();
     await refreshParentalState();
     await loadVideos();
+    await loadSocialPosts();
     await loadConversations();
     await loadFriendRequestsOnly();
     await loadFriendsStatuses();
@@ -1699,6 +1700,7 @@ async function updateSession(session) {
     clearMessaging();
     createLockScreen();
     $("#video-grid")?.replaceChildren();
+    $("#social-post-feed")?.replaceChildren();
     await refreshParentalState();
   }
 }
@@ -9004,3 +9006,134 @@ document.querySelector("#video-search")?.addEventListener("keydown", event => {
     void splashSearchVideos();
   }
 });
+
+
+// MURO SOCIAL: publicaciones de texto de la comunidad.
+function formatSocialPostDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+async function loadSocialPosts() {
+  const host = $("#social-post-feed");
+  if (!host) return;
+  if (!currentUser) {
+    showEmpty(host, "Inicia sesión para ver las publicaciones.");
+    return;
+  }
+  host.replaceChildren();
+  const { data, error } = await supabase.from("social_posts")
+    .select("id,author_id,body,created_at,updated_at")
+    .order("created_at", { ascending: false }).limit(50);
+  if (error) {
+    console.error("SPLASH: no se pudieron cargar las publicaciones:", error);
+    showEmpty(host, "No se pudieron cargar las publicaciones. Inténtalo de nuevo.");
+    return;
+  }
+  if (!data?.length) {
+    showEmpty(host, "Todavía no hay publicaciones. ¡Comparte la primera!");
+    return;
+  }
+  const profiles = await fetchProfiles(data.map(post => post.author_id));
+  for (const post of data) {
+    const profile = profiles.get(post.author_id) || { id: post.author_id, display_name: "Usuario de Splash" };
+    const card = document.createElement("article");
+    card.className = "social-post-card";
+    const header = document.createElement("div");
+    header.className = "social-post-header";
+    header.append(createAvatar(profile, "social-post-avatar"));
+    const identity = document.createElement("div");
+    identity.className = "social-post-identity";
+    const name = document.createElement("strong");
+    name.textContent = profile.display_name || profile.username || "Usuario de Splash";
+    const date = document.createElement("time");
+    date.className = "muted";
+    date.dateTime = post.created_at;
+    date.textContent = formatSocialPostDate(post.created_at);
+    identity.append(name, date);
+    header.append(identity);
+    if (post.author_id === currentUser.id) {
+      const actions = document.createElement("details");
+      actions.className = "social-post-actions";
+      const summary = document.createElement("summary");
+      summary.textContent = "⋯";
+      summary.setAttribute("aria-label", "Opciones de publicación");
+      const menu = document.createElement("div");
+      menu.className = "social-post-menu";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "Editar publicación";
+      edit.addEventListener("click", async () => {
+        actions.open = false;
+        const next = window.prompt("Editar publicación:", post.body);
+        if (next === null) return;
+        const body = next.trim();
+        if (!body || body.length > 2000) { window.alert("Escribe entre 1 y 2000 caracteres."); return; }
+        const { error: updateError } = await supabase.from("social_posts")
+          .update({ body, updated_at: new Date().toISOString() })
+          .eq("id", post.id).eq("author_id", currentUser.id);
+        if (updateError) { window.alert("No se pudo editar: " + updateError.message); return; }
+        await loadSocialPosts();
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger";
+      remove.textContent = "Eliminar publicación";
+      remove.addEventListener("click", async () => {
+        actions.open = false;
+        if (!window.confirm("¿Eliminar esta publicación?")) return;
+        const { error: deleteError } = await supabase.from("social_posts")
+          .delete().eq("id", post.id).eq("author_id", currentUser.id);
+        if (deleteError) { window.alert("No se pudo eliminar: " + deleteError.message); return; }
+        card.remove();
+        if (!host.querySelector(".social-post-card")) showEmpty(host, "Todavía no hay publicaciones. ¡Comparte la primera!");
+      });
+      menu.append(edit, remove);
+      actions.append(summary, menu);
+      header.append(actions);
+    }
+    const body = document.createElement("p");
+    body.className = "social-post-body";
+    body.textContent = post.body;
+    card.append(header, body);
+    host.append(card);
+  }
+}
+
+const socialPostForm = $("#social-post-form");
+const socialPostBody = $("#social-post-body");
+const socialPostCount = $("#social-post-count");
+const socialPostFeedback = $("#social-post-feedback");
+socialPostBody?.addEventListener("input", () => {
+  if (socialPostCount) socialPostCount.textContent = socialPostBody.value.length + " / 2000";
+});
+socialPostForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) {
+    showMessage(socialPostFeedback, "Inicia sesión para publicar.", true);
+    return;
+  }
+  const body = socialPostBody?.value.trim() || "";
+  if (!body || body.length > 2000) {
+    showMessage(socialPostFeedback, "Escribe una publicación de hasta 2000 caracteres.", true);
+    return;
+  }
+  const submit = $("#social-post-submit");
+  if (submit) submit.disabled = true;
+  showMessage(socialPostFeedback, "Publicando…");
+  try {
+    const { error } = await supabase.from("social_posts").insert({ author_id: currentUser.id, body });
+    if (error) throw error;
+    socialPostForm.reset();
+    if (socialPostCount) socialPostCount.textContent = "0 / 2000";
+    showMessage(socialPostFeedback, "¡Tu publicación ya está en Splash!");
+    await loadSocialPosts();
+  } catch (error) {
+    console.error("SPLASH: no se pudo publicar:", error);
+    showMessage(socialPostFeedback, error?.message || "No se pudo publicar. Inténtalo de nuevo.", true);
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+});
+$("#social-post-refresh")?.addEventListener("click", () => void loadSocialPosts());
