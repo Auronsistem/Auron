@@ -2136,13 +2136,13 @@ async function loadHistoryVideos(type = splashHistoryType) {
 document.querySelectorAll("[data-history-type]").forEach(button => {
   button.addEventListener("click", () => {
     if (!currentUser) { openAuth(); return; }
-    document.querySelectorAll("[data-history-type]").forEach(item => item.classList.toggle("active", item === button));
     const type = button.dataset.historyType === "saved" ? "saved" : "liked";
     $("#history-page-title").textContent = type === "saved" ? "Guardados" : "Me gusta";
     $("#history-page-description").textContent = type === "saved"
       ? "Los videos que guardaste para verlos después."
       : "Los videos a los que les diste Me gusta.";
     showSection("history-page");
+    document.querySelectorAll("[data-history-type]").forEach(item => item.classList.toggle("active", item === button));
     void loadHistoryVideos(type);
   });
 });
