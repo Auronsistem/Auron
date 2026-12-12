@@ -3462,6 +3462,7 @@ async function loadModulePremium(host) {
   host.append(card);
 }
 async function renderAureonModule(button) {
+  if (button?.dataset.module !== "communities") closeSplashCommunityRealtime();
   const page=$("#aureon-module-page");
   const key=button?.dataset.module||"";
   const title=button?.dataset.moduleTitle||"SPLASH";
