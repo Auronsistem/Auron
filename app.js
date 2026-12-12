@@ -2635,6 +2635,7 @@ playerDialog?.addEventListener(
 // NAVEGACIÓN DE SECCIONES
 // Configuración se mantiene oculta hasta abrirla desde el menú.
 function showSection(sectionName) {
+  if (sectionName !== "aureon-module-page" && typeof closeSplashCommunityRealtime === "function") closeSplashCommunityRealtime();
   if (String(sectionName).startsWith("admin-") && !isSplashAdmin()) { showSection("inicio"); return; }
   if (sectionName !== "configuracion" && document.body.classList.contains("settings-open")) {
     setSettingsVisibility(false);
