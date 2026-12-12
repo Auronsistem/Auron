@@ -4607,3 +4607,30 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .video-save-button.is-saved svg{fill:#ffdf55;stroke:#171717}
 .video-save-button:focus-visible{outline:3px solid #65c8ff!important;outline-offset:3px}
 .video-save-button:disabled{opacity:.65;cursor:wait}
+
+
+/* SPLASH COMMUNITIES */
+.splash-community-form{display:grid;gap:12px}
+.splash-community-field{display:grid;gap:6px;color:var(--text);font-size:13px;font-weight:700}
+.splash-community-field .aureon-module-input,.splash-community-post-form .aureon-module-input{width:100%;min-width:0}
+.splash-community-list-title{margin:18px 0 10px}
+.splash-community-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.splash-community-card{display:grid;gap:9px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--panel,rgba(255,255,255,.035));min-width:0}
+.splash-community-card[hidden]{display:none!important}
+.splash-community-card h4{margin:0;font-size:16px}
+.splash-community-card p{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.splash-community-category{display:inline-flex;align-self:start;padding:5px 9px;border:1px solid rgba(125,92,255,.28);border-radius:999px;background:rgba(125,92,255,.09);color:var(--text);font-size:11px;font-weight:800}
+.splash-community-card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px}
+.splash-community-toolbar{display:flex;justify-content:flex-start}
+.splash-community-feed{display:grid;gap:12px;margin-top:14px}
+.splash-community-post-form{display:grid;gap:10px;padding:14px;border:1px solid var(--border);border-radius:14px}
+.splash-community-post{display:grid;gap:11px;padding:15px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.025);min-width:0}
+.splash-community-post-header{display:flex;align-items:center;gap:10px;min-width:0}
+.splash-community-post-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#8b5cf6,#25c6d9);color:#fff;font-weight:800}
+.splash-community-post-avatar img{width:100%;height:100%;object-fit:cover}
+.splash-community-post-author{display:grid;gap:2px;min-width:0}
+.splash-community-post-author span,.splash-community-post-header time{font-size:11px}
+.splash-community-post-header time{margin-left:auto;text-align:right}
+.splash-community-post-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.splash-community-notice{margin:0}
+@media(max-width:600px){.splash-community-card-footer{align-items:stretch;flex-direction:column}.splash-community-card-footer .button{width:100%}.splash-community-post-header{flex-wrap:wrap}.splash-community-post-header time{width:100%;margin-left:48px;text-align:left}}
