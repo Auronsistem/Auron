@@ -2786,6 +2786,7 @@ $("#mobile-menu-parental")?.addEventListener("click", () => {
 
 const moduleDescriptions = {
   discover: "Busca personas, publicaciones y videos y descubre perfiles de la comunidad.",
+  daily: "Un reto diario para compartir una idea con la comunidad de SPLASH.",
   communities: "Tus grupos de SPLASH, accesibles desde esta sección.",
   watch: "Prepara una sala para compartir un video con tus amigos.",
   music: "Reproduce archivos de audio desde este dispositivo.",
@@ -3553,22 +3554,83 @@ function loadModuleLab(host) {
     moduleButton("Generar fondo",update),preview,output,moduleButton("Copiar CSS",()=>GenUI.copy(output.textContent)));
   host.append(card);
 }
+async function loadModuleDaily(host) {
+  const prompts = [
+    "Comparte una canción que te alegre el día y cuenta qué te gusta de ella.",
+    "¿Qué pequeño logro te gustaría celebrar esta semana?",
+    "Recomienda una película o serie y explica por qué la compartirías.",
+    "Si pudieras aprender una habilidad nueva, ¿cuál elegirías?",
+    "Comparte una idea creativa que te gustaría convertir en realidad.",
+    "¿Qué consejo amable le darías a alguien que empieza algo nuevo?",
+    "Muestra un lugar, objeto o momento cotidiano que te inspire."
+  ];
+  const day = splashLocalDay();
+  const dayNumber = Math.floor(new Date(day+"T12:00:00").getTime()/86400000);
+  const prompt = prompts[((dayNumber%prompts.length)+prompts.length)%prompts.length];
+  const card = moduleCard("El reto de hoy", "Cada día hay una nueva idea para compartir con la comunidad. Tu participación aparece en el muro de SPLASH.");
+  const date = moduleNode("span","splash-community-category",new Date(day+"T12:00:00").toLocaleDateString("es-PE",{dateStyle:"full"}));
+  const promptText = moduleNode("p","splash-daily-prompt",prompt);
+  const status = moduleNode("p","muted splash-daily-status","Comprueba si ya participaste hoy.");
+  const start = new Date(day+"T05:00:00.000Z");
+  const end = new Date(start.getTime()+86400000);
+  const {data:entries,error} = await supabase.from("social_posts").select("id")
+    .eq("author_id",currentUser.id).gte("created_at",start.toISOString()).lt("created_at",end.toISOString())
+    .ilike("body","%[SPLASH DEL DÍA]%").limit(1);
+  if(error) {
+    status.textContent="No se pudo comprobar tu participación.";
+    console.warn("SPLASH del día:",error);
+  } else if(entries?.length) {
+    status.textContent="✓ Ya participaste hoy. ¡Gracias por compartir!";
+  } else {
+    status.textContent="Todavía no has participado hoy.";
+  }
+  card.append(date,promptText,status,moduleButton(entries?.length?"Ver el muro":"Responder al reto",()=>{
+    showSection("publicaciones");
+    if(socialPostBody) {
+      socialPostBody.value="[SPLASH DEL DÍA] "+prompt+"\n\n";
+      socialPostBody.dispatchEvent(new Event("input",{bubbles:true}));
+      socialPostBody.focus();
+    }
+  }, "button"));
+  host.append(card);
+}
 async function loadModuleLevels(host) {
-  const [videos, statuses, friendships] = await Promise.all([
-    supabase.from("videos").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id),
+  const queries = await Promise.all([
+    supabase.from("videos").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).eq("published",true),
     supabase.from("status_posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id),
-    supabase.from("friendships").select("friend_id",{count:"exact",head:true}).eq("user_id",currentUser.id)
+    supabase.from("friendships").select("friend_id",{count:"exact",head:true}).eq("user_id",currentUser.id),
+    supabase.from("social_posts").select("id",{count:"exact",head:true}).eq("author_id",currentUser.id),
+    supabase.from("splash_community_members").select("community_id",{count:"exact",head:true}).eq("user_id",currentUser.id),
+    supabase.from("social_post_comments").select("id",{count:"exact",head:true}).eq("author_id",currentUser.id),
+    supabase.from("social_post_reactions").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id)
   ]);
-  const xp = Math.max(0,(videos.count||0)*25+(statuses.count||0)*10+(friendships.count||0)*15);
-  const level = Math.floor(xp/100)+1;
-  const progress = xp%100;
-  const card=moduleCard("Nivel "+level, "Experiencia estimada según publicaciones, estados y amistades registradas en tu cuenta.");
+  const [videos,statuses,friendships,posts,communities,comments,reactions]=queries.map(q=>q.count||0);
+  const xp=videos*25+statuses*10+friendships*15+posts*20+communities*20+comments*3+reactions*2;
+  const level=Math.floor(xp/100)+1, progress=xp%100;
+  const card=moduleCard("Nivel "+level,"Tu progreso se calcula con actividades reales de SPLASH: publicaciones, videos, historias, amistades y participación.");
   const stats=moduleNode("div","aureon-module-stats");
-  [[xp+" XP","Experiencia"],[videos.count||0,"Videos"],[statuses.count||0,"Estados"],[friendships.count||0,"Amigos"]].forEach(([v,l])=>{
-    const tile=moduleNode("div","content-panel aureon-stat-tile"); tile.append(moduleNode("strong","",String(v)),moduleNode("span","muted",l));stats.append(tile);
+  [[xp+" XP","Experiencia"],[posts,"Publicaciones"],[videos,"Videos"],[friendships,"Amigos"],[communities,"Comunidades"],[statuses,"Estados"]].forEach(([v,l])=>{
+    const tile=moduleNode("div","content-panel aureon-stat-tile");tile.append(moduleNode("strong","",String(v)),moduleNode("span","muted",l));stats.append(tile);
   });
-  const track=moduleNode("div","aureon-xp-track"); const fill=moduleNode("span","");fill.style.width=progress+"%";track.append(fill);
-  card.append(stats,moduleNode("p","muted",progress+" / 100 XP para el siguiente nivel"),track,moduleNode("p","muted","Los puntos son orientativos; no otorgan premios ni ventajas pagadas."));
+  const track=moduleNode("div","aureon-xp-track"),fill=moduleNode("span","");fill.style.width=progress+"%";track.append(fill);
+  card.append(stats,moduleNode("p","muted",progress+" / 100 XP para el siguiente nivel"),track);
+  const achievements=[
+    ["✍️","Primera publicación",posts>=1,"Publica tu primera idea en el muro."],
+    ["🎬","Primer video",videos>=1,"Comparte tu primer video publicado."],
+    ["◉","Momentos compartidos",statuses>=3,"Publica tres estados."],
+    ["🤝","Conexión",friendships>=1,"Conecta con una persona."],
+    ["♧","En comunidad",communities>=1,"Únete a una comunidad."],
+    ["💬","Conversación activa",comments>=10,"Escribe diez comentarios."],
+    ["💜","Apoyo",reactions>=5,"Reacciona a cinco publicaciones."]
+  ];
+  const badgeGrid=moduleNode("div","splash-achievement-grid");
+  achievements.forEach(([icon,title,earned,detail])=>{
+    const item=moduleNode("article","splash-achievement"+(earned?" is-earned":""));
+    item.append(moduleNode("span","splash-achievement-icon",icon),moduleNode("strong","",title),moduleNode("p","muted",detail),moduleNode("small","",earned?"✓ Desbloqueado":"Por desbloquear"));
+    badgeGrid.append(item);
+  });
+  card.append(moduleNode("h3","","Tus logros"),badgeGrid,moduleNode("p","muted","Los niveles y logros son reconocimientos de participación; no son premios económicos ni se pueden comprar."));
+  if(queries.some(q=>q.error))card.append(moduleNode("p","notice","Algunas estadísticas no se pudieron consultar. Los datos visibles pueden estar incompletos."));
   host.append(card);
 }
 async function loadModuleGalaxy(host) {
@@ -3749,6 +3811,7 @@ async function renderAureonModule(button) {
   try {
     switch(key){
       case "discover": await loadModuleDiscover(host); break;
+      case "daily": await loadModuleDaily(host); break;
       case "communities": await loadModuleCommunity(host); break;
       case "watch": loadModuleWatch(host); break;
       case "music": loadModuleMusic(host); break;
