@@ -4540,3 +4540,23 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
  #player-container .video-comment-form { gap:6px; }
  #player-container .video-comment-form .button { padding:9px 12px; }
 }
+
+/* PERFIL SOCIAL COMPLETO DE SPLASH */
+.public-channel-cover{width:min(100%,1100px);height:clamp(150px,24vw,270px);margin:0 auto -42px;overflow:hidden;border-radius:18px 18px 0 0;background:linear-gradient(120deg,#123d45,#176b68 55%,#a5d9c4)}
+.public-channel-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.public-channel-header{position:relative;z-index:1}
+.public-channel-bio{max-width:700px;white-space:pre-wrap;overflow-wrap:anywhere}
+.public-channel-username{font-weight:700;opacity:.8}
+.public-channel-stats{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0;font-size:.9rem;font-weight:700}
+.public-profile-tabs{display:flex;gap:8px;width:min(100%,1100px);margin:0 auto 18px;border-bottom:1px solid var(--border)}
+.public-profile-tabs button{border:0;border-bottom:3px solid transparent;padding:12px 18px;background:transparent;color:var(--text);font:inherit;font-weight:750;cursor:pointer}
+.public-profile-tabs button.is-active{color:var(--primary);border-bottom-color:var(--primary)}
+.public-profile-post-grid{width:min(100%,1100px);margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.public-profile-post{min-width:0;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel)}
+.public-profile-post-body{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.public-profile-post img{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:10px;background:var(--surface-soft)}
+.public-profile-post time{display:block;margin-top:12px;font-size:.8rem}
+.channel-profile-form textarea{width:100%;min-height:86px;resize:vertical;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:11px;padding:10px 12px;background:var(--surface,#fff);color:inherit;font:inherit}
+.channel-cover-preview{width:min(100%,520px);height:130px;overflow:hidden;border-radius:12px;background:linear-gradient(120deg,#123d45,#176b68 55%,#a5d9c4)}
+.channel-cover-preview img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:640px){.public-channel-cover{height:150px;border-radius:12px 12px 0 0;margin-bottom:-28px}.public-channel-header{align-items:flex-start;flex-direction:column;gap:12px;padding:14px}.public-channel-copy{width:100%}.public-channel-stats{gap:8px 12px;font-size:.82rem}.public-profile-post-grid{grid-template-columns:minmax(0,1fr)}.public-profile-tabs button{flex:1;padding:12px 8px}}
