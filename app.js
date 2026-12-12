@@ -1779,9 +1779,13 @@ async function startSplashUploadRecording() {
 
     const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]
       .find(type => MediaRecorder.isTypeSupported(type));
-    splashUploadRecorder = mimeType
-      ? new MediaRecorder(splashUploadCameraStream, { mimeType })
-      : new MediaRecorder(splashUploadCameraStream);
+    // Mantener las grabaciones ligeras para respetar el límite efectivo de Storage.
+    const recorderOptions = {
+      videoBitsPerSecond: 1200000,
+      audioBitsPerSecond: 96000
+    };
+    if (mimeType) recorderOptions.mimeType = mimeType;
+    splashUploadRecorder = new MediaRecorder(splashUploadCameraStream, recorderOptions);
     splashUploadChunks = [];
     splashUploadRecorder.addEventListener("dataavailable", event => {
       if (event.data?.size) splashUploadChunks.push(event.data);
@@ -1794,6 +1798,15 @@ async function startSplashUploadRecording() {
         type: extension === "mp4" ? "video/mp4" : "video/webm",
         lastModified: Date.now()
       });
+      const maxVideoSize = 50 * 1024 * 1024;
+      if (!file.size) {
+        setSplashRecorderStatus("La grabación quedó vacía. Inténtalo otra vez.", true);
+        return;
+      }
+      if (file.size > maxVideoSize) {
+        setSplashRecorderStatus("La grabación supera el límite de 50 MB. Graba un video más corto para poder publicarlo.", true);
+        return;
+      }
       try {
         const transfer = new DataTransfer();
         transfer.items.add(file);
@@ -1888,8 +1901,13 @@ uploadForm?.addEventListener("submit", async (event) => {
     return;
   }
 
-  if (file.size > 100 * 1024 * 1024) {
-    showMessage(message, "El archivo no puede superar 100 MB.", true);
+  const maxVideoSize = 50 * 1024 * 1024;
+  if (file.size > maxVideoSize) {
+    showMessage(message, "El video supera el límite de 50 MB de Splash. Reduce su tamaño o duración e inténtalo de nuevo.", true);
+    return;
+  }
+  if (!["video/mp4", "video/webm", "video/quicktime"].includes(file.type)) {
+    showMessage(message, "Formato no compatible. Usa MP4, WebM o MOV.", true);
     return;
   }
 
@@ -1959,11 +1977,12 @@ uploadForm?.addEventListener("submit", async (event) => {
 
     await loadVideos();
   } catch (error) {
-    showMessage(
-      message,
-      error.message || "No se pudo publicar.",
-      true
-    );
+    const rawMessage = String(error?.message || error || "");
+    const friendlyMessage = /EntityTooLarge|Payload too large|exceeded the maximum allowed size|413/i.test(rawMessage)
+      ? "Supabase rechazó el video porque supera el límite efectivo de 50 MB."
+      : (rawMessage || "No se pudo publicar. Comprueba tu conexión e inténtalo otra vez.");
+    showMessage(message, friendlyMessage, true);
+    console.error("SPLASH: error al publicar video:", error);
   } finally {
     if (button) button.disabled = false;
     uploadForm.dataset.splashUploading = "false";
