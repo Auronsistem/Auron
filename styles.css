@@ -4433,3 +4433,30 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .splash-upload-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#2589dc,#24b6c5);transition:width .12s linear}
 .splash-upload-progress-copy small{color:var(--muted,#718096);font-size:11px}
 @keyframes splash-upload-spin{to{transform:rotate(360deg)}}
+
+
+/* Muro social Splash */
+.splash-social-feed{max-width:900px;margin-inline:auto}
+.social-post-composer,.social-post-card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px}
+.social-post-composer{display:grid;gap:10px;margin:18px 0 26px}
+.social-post-composer label{font-weight:700}
+.social-post-composer textarea{width:100%;min-height:94px;resize:vertical;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);padding:13px;line-height:1.5}
+.social-post-compose-footer,.social-post-feed-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.social-post-compose-footer small{color:var(--muted)}
+.social-post-feed-heading{margin:0 0 14px}
+.social-post-feed{display:grid;gap:14px}
+.social-post-card{display:grid;gap:14px}
+.social-post-header{display:flex;align-items:center;gap:11px;min-width:0}
+.social-post-avatar{width:44px;height:44px}
+.social-post-identity{display:grid;gap:3px;min-width:0}
+.social-post-identity strong{overflow-wrap:anywhere}
+.social-post-identity time{font-size:12px}
+.social-post-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.social-post-actions{position:relative;margin-left:auto}
+.social-post-actions summary{list-style:none;cursor:pointer;font-size:24px;line-height:1;padding:4px 9px;border-radius:9px}
+.social-post-actions summary::-webkit-details-marker{display:none}
+.social-post-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:5;display:grid;min-width:190px;padding:6px;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+.social-post-menu button{border:0;background:transparent;color:var(--text);text-align:left;padding:10px;border-radius:8px}
+.social-post-menu button:hover{background:var(--panel-light)}
+.social-post-menu button.danger{color:#ff7b86}
+@media(max-width:600px){.social-post-composer,.social-post-card{padding:14px}.social-post-feed-heading{align-items:flex-start}.social-post-compose-footer .button{min-width:104px}}
