@@ -4587,3 +4587,23 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .social-comment-form .button{background:#1687dc!important;color:#fff!important;border:0!important;border-radius:12px!important;font-weight:800}
 .social-comment-delete{background:#fff0f0!important;color:#b42332!important;border-radius:9px!important;padding:7px 10px!important}
 @media(max-width:560px){#player-container .video-social-actions{gap:9px}#player-container .video-like-button,#player-container .video-comments-toggle{min-width:50px;min-height:56px;padding:5px 8px!important}}
+
+/* Historial personal en la parte inferior del menú lateral */
+.sidebar-history-group{margin-top:24px!important;padding-top:14px;border-top:1px solid rgba(125,145,165,.22)}
+.sidebar-history-folder{display:flex!important;align-items:center!important;gap:9px!important;color:var(--text)!important;font-size:11px!important}
+.sidebar-history-folder-icon{font-size:17px!important;color:#8b73d8!important}
+.sidebar-history-folder .sidebar-group-chevron{margin-left:auto}
+.history-nav-link{font-weight:700!important}
+.history-nav-link>span:first-child{font-size:18px!important}
+.history-nav-link[data-history-type="liked"]>span:first-child{color:#e34d78!important}
+.history-nav-link[data-history-type="saved"]>span:first-child{color:#d49b00!important}
+.history-nav-link.active{background:rgba(139,115,216,.13)!important;color:var(--text)!important}
+.history-page{min-height:60vh}
+.history-page-heading{margin-bottom:18px}
+.video-save-button{width:44px;min-width:44px;height:44px;display:grid;place-items:center;padding:8px!important;border:1.5px solid #222!important;border-radius:13px!important;background:#fff!important;color:#171717!important;box-shadow:0 3px 10px rgba(0,0,0,.14)!important}
+.video-save-button svg{width:25px;height:25px;display:block;fill:#fff;stroke:#171717;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:fill .15s ease,transform .15s ease}
+.video-save-button:hover svg{transform:translateY(-1px)}
+.video-save-button.is-saved{background:#ffdf55!important;border-color:#1d1d1d!important;color:#161616!important}
+.video-save-button.is-saved svg{fill:#ffdf55;stroke:#171717}
+.video-save-button:focus-visible{outline:3px solid #65c8ff!important;outline-offset:3px}
+.video-save-button:disabled{opacity:.65;cursor:wait}
