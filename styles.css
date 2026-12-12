@@ -4482,3 +4482,29 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
   .chat-header { flex-wrap: wrap; }
   .chat-header .chat-identity { flex: 1 1 calc(100% - 58px); }
 }
+
+
+/* Splash Feed: medios, reacciones y comentarios */
+.social-post-media-tools{display:grid;gap:10px}
+.social-post-image-picker{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;padding:9px 13px;border:1px solid var(--border);border-radius:12px;color:var(--text);background:var(--panel-light);cursor:pointer;font-weight:700}
+.social-post-image-picker input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.social-post-image-picker:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+.social-post-image-preview img{display:block;max-width:100%;max-height:280px;object-fit:contain;border-radius:14px;border:1px solid var(--border)}
+.social-post-image{display:block;width:100%;max-height:560px;object-fit:contain;background:var(--bg);border-radius:14px}
+.social-post-reactions{display:flex;flex-wrap:wrap;gap:8px;padding-top:2px}
+.social-reaction-button{border:1px solid var(--border);background:var(--panel-light);color:var(--text);border-radius:999px;padding:7px 12px;cursor:pointer;font-size:14px}
+.social-reaction-button.is-active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 16%,var(--panel));font-weight:800}
+.social-comments{display:grid;gap:10px;border-top:1px solid var(--border);padding-top:12px}
+.social-comments-heading{font-size:13px;color:var(--muted)}
+.social-comment-list{display:grid;gap:10px}
+.social-comment{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.social-comment-avatar{width:32px;height:32px;flex:0 0 32px}
+.social-comment-content{min-width:0;flex:1;background:var(--panel-light);border-radius:12px;padding:8px 11px}
+.social-comment-content strong{font-size:13px}
+.social-comment-content p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.social-comment-content small{font-size:11px;color:var(--muted)}
+.social-comment-delete{border:0;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:5px}
+.social-comment-form{display:flex;gap:8px}
+.social-comment-form input{flex:1;min-width:0;border:1px solid var(--border);border-radius:999px;background:var(--bg);color:var(--text);padding:10px 14px}
+.social-comment-form .button{white-space:nowrap}
+@media(max-width:600px){.social-post-reactions{gap:6px}.social-reaction-button{padding:7px 9px}.social-comment-form{align-items:stretch}.social-comment-form .button{padding-inline:10px}}
