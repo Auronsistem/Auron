@@ -1878,6 +1878,49 @@ $("#open-upload")?.addEventListener("click", openUpload);
 $("#mobile-upload")?.addEventListener("click", openUpload);
 $("#videos-publish-open")?.addEventListener("click", openUpload);
 
+// Sube el archivo con XMLHttpRequest para mostrar el progreso real en bytes.
+async function uploadSplashVideoWithProgress(storagePath, file, onProgress) {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const accessToken = sessionData?.session?.access_token;
+  if (!accessToken) throw new Error("Tu sesión venció. Vuelve a iniciar sesión e inténtalo otra vez.");
+
+  const encodedPath = storagePath.split("/").map(segment => encodeURIComponent(segment)).join("/");
+  const endpoint = SUPABASE_URL + "/storage/v1/object/videos/" + encodedPath;
+
+  await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", endpoint, true);
+    xhr.setRequestHeader("apikey", SUPABASE_KEY);
+    xhr.setRequestHeader("Authorization", "Bearer " + accessToken);
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.setRequestHeader("cache-control", "3600");
+
+    xhr.upload.addEventListener("progress", event => {
+      if (!event.lengthComputable || !event.total) return;
+      const percent = Math.min(100, Math.floor((event.loaded / event.total) * 100));
+      if (typeof onProgress === "function") onProgress(percent);
+    });
+    xhr.addEventListener("load", () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (typeof onProgress === "function") onProgress(100);
+        resolve();
+        return;
+      }
+      let detail = "No se pudo subir el video (HTTP " + xhr.status + ").";
+      try {
+        const body = JSON.parse(xhr.responseText || "{}");
+        detail = body.message || body.error || body.msg || detail;
+      } catch (_) {}
+      reject(new Error(detail));
+    });
+    xhr.addEventListener("error", () => reject(new Error("Se perdió la conexión durante la subida del video.")));
+    xhr.addEventListener("abort", () => reject(new Error("La subida del video fue cancelada.")));
+    xhr.send(file);
+  });
+}
+
 uploadForm?.addEventListener("submit", async (event) => {
   if (uploadForm.dataset.splashUploading === "true") { event.preventDefault(); return; }
   event.preventDefault();
@@ -1933,14 +1976,22 @@ uploadForm?.addEventListener("submit", async (event) => {
     storagePath =
       `${currentUser.id}/${folderName}/${crypto.randomUUID()}-${safeName}`;
 
-    const { error: uploadError } = await supabase.storage
-      .from("videos")
-      .upload(storagePath, file, {
-        contentType: file.type,
-        upsert: false
-      });
+    const progressPanel = $("#splash-upload-progress");
+    const progressBar = $("#splash-upload-progress-bar");
+    const progressPercent = $("#splash-upload-progress-percent");
+    const progressLabel = $("#splash-upload-progress-label");
+    if (progressPanel) progressPanel.hidden = false;
+    if (progressBar) progressBar.style.width = "0%";
+    if (progressPercent) progressPercent.textContent = "0%";
+    if (progressLabel) progressLabel.textContent = "Subiendo tu video…";
 
-    if (uploadError) throw uploadError;
+    await uploadSplashVideoWithProgress(storagePath, file, percent => {
+      if (progressBar) progressBar.style.width = percent + "%";
+      if (progressPercent) progressPercent.textContent = percent + "%";
+      if (progressLabel) progressLabel.textContent = percent >= 100
+        ? "Video transferido. Finalizando publicación…"
+        : "Subiendo tu video…";
+    });
 
     const { error: insertError } = await supabase.from("videos").insert({
       user_id: currentUser.id,
@@ -1975,6 +2026,8 @@ uploadForm?.addEventListener("submit", async (event) => {
     if ($("#record-video-label")) $("#record-video-label").textContent = "Grabar con cámara";
     setSplashRecorderStatus("Pulsa el círculo rojo para empezar a grabar.");
 
+    const progressPanel = $("#splash-upload-progress");
+    if (progressPanel) progressPanel.hidden = true;
     showMessage(
       message,
       "¡Publicado! Tu video ya está disponible en Splash."
@@ -1986,6 +2039,8 @@ uploadForm?.addEventListener("submit", async (event) => {
     const friendlyMessage = /EntityTooLarge|Payload too large|exceeded the maximum allowed size|413/i.test(rawMessage)
       ? "Supabase rechazó el video porque supera el límite efectivo de 50 MB."
       : (rawMessage || "No se pudo publicar. Comprueba tu conexión e inténtalo otra vez.");
+    const progressPanel = $("#splash-upload-progress");
+    if (progressPanel) progressPanel.hidden = true;
     showMessage(message, friendlyMessage, true);
     console.error("SPLASH: error al publicar video:", error);
   } finally {
