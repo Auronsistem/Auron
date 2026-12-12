@@ -2179,7 +2179,7 @@ async function createVideoCard(video, isShort = false) {
 
   preview.style.cursor = "pointer";
   preview.setAttribute("aria-label", "Abrir video: " + (video.title || "Video"));
-  preview.addEventListener("click", () => openUploadedVideo(signedUrl, video.title, false, video));
+  preview.addEventListener("click", event => { event.stopPropagation(); openUploadedVideo(signedUrl, video.title, false, video); });
   card.style.cursor = "pointer";
   card.addEventListener("click", event => {
     if (event.target.closest(".video-owner-actions")) return;
