@@ -3231,6 +3231,142 @@ async function openSplashCommunity(host, community) {
   feedCard.append(feed);
   host.append(feedCard);
 
+  let pollList = null;
+  let eventList = null;
+  if (isMember) {
+    const pollCard = moduleCard("Vota en la comunidad", "Crea encuestas sencillas para conocer las ideas del grupo.");
+    const pollForm = moduleNode("form","splash-community-poll-form");
+    const pollQuestion = moduleInput("Pregunta de la encuesta");
+    pollQuestion.maxLength = 240; pollQuestion.required = true;
+    const pollOptions = moduleInput("Opciones separadas por | (entre 2 y 5)");
+    pollOptions.maxLength = 430; pollOptions.required = true;
+    const pollSubmit = moduleButton("＋ Crear encuesta",()=>{},"button"); pollSubmit.type = "submit";
+    pollForm.append(pollQuestion,pollOptions,pollSubmit);
+    pollForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const question=pollQuestion.value.trim();
+      const options=pollOptions.value.split("|").map(value=>value.trim()).filter(Boolean);
+      if(question.length<5||options.length<2||options.length>5||options.some(value=>value.length>80)||new Set(options.map(x=>x.toLocaleLowerCase("es"))).size!==options.length){
+        moduleStatus(host,"Escribe una pregunta y entre 2 y 5 opciones diferentes (máximo 80 caracteres cada una).",true);return;
+      }
+      pollSubmit.disabled=true;
+      const {error}=await supabase.from("splash_community_polls").insert({community_id:community.id,author_id:currentUser.id,question,options});
+      if(error){moduleStatus(host,"No se pudo crear la encuesta: "+error.message,true);pollSubmit.disabled=false;return;}
+      pollForm.reset();pollSubmit.disabled=false;moduleStatus(host,"Encuesta publicada.");await loadCommunityActivities();
+    });
+    pollList=moduleNode("div","splash-community-poll-list");
+    pollCard.append(pollForm,pollList);host.append(pollCard);
+
+    const eventCard=moduleCard("Eventos en línea","Organiza encuentros virtuales de esta comunidad. Por seguridad, SPLASH solo permite eventos en línea; no publiques direcciones ni datos privados.");
+    const eventForm=moduleNode("form","splash-community-event-form");
+    const eventTitle=moduleInput("Nombre del evento");eventTitle.maxLength=100;eventTitle.required=true;
+    const eventDescription=moduleNode("textarea","aureon-module-input");eventDescription.rows=2;eventDescription.maxLength=1000;eventDescription.placeholder="Descripción (opcional)";
+    const eventStart=moduleNode("input","aureon-module-input");eventStart.type="datetime-local";eventStart.required=true;
+    const eventEnd=moduleNode("input","aureon-module-input");eventEnd.type="datetime-local";
+    const eventSubmit=moduleButton("＋ Crear evento en línea",()=>{},"button");eventSubmit.type="submit";
+    eventForm.append(moduleNode("label","splash-community-field","Nombre"),eventTitle,moduleNode("label","splash-community-field","Descripción"),eventDescription,moduleNode("label","splash-community-field","Fecha y hora de inicio"),eventStart,moduleNode("label","splash-community-field","Fin (opcional)"),eventEnd,eventSubmit);
+    eventForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const startsAt=new Date(eventStart.value),endsAt=eventEnd.value?new Date(eventEnd.value):null;
+      if(!eventTitle.value.trim()||Number.isNaN(startsAt.getTime())||startsAt<=new Date()||(endsAt&&(Number.isNaN(endsAt.getTime())||endsAt<=startsAt))){
+        moduleStatus(host,"Elige un nombre y una fecha futura válida. El fin debe ser posterior al inicio.",true);return;
+      }
+      eventSubmit.disabled=true;
+      const {error}=await supabase.from("splash_community_events").insert({
+        community_id:community.id,created_by:currentUser.id,title:eventTitle.value.trim(),
+        description:eventDescription.value.trim(),starts_at:startsAt.toISOString(),ends_at:endsAt?endsAt.toISOString():null,format:"online"
+      });
+      if(error){moduleStatus(host,"No se pudo crear el evento: "+error.message,true);eventSubmit.disabled=false;return;}
+      eventForm.reset();eventSubmit.disabled=false;moduleStatus(host,"Evento en línea publicado.");await loadCommunityActivities();
+    });
+    eventList=moduleNode("div","splash-community-event-list");
+    eventCard.append(eventForm,eventList);host.append(eventCard);
+  }
+
+  async function loadCommunityActivities() {
+    if(!isMember||viewToken!==splashCommunityViewToken)return;
+    const [pollResult,eventResult]=await Promise.all([
+      supabase.from("splash_community_polls").select("id,community_id,author_id,question,options,closes_at,created_at")
+        .eq("community_id",community.id).order("created_at",{ascending:false}).limit(30),
+      supabase.from("splash_community_events").select("id,community_id,created_by,title,description,starts_at,ends_at,format,created_at")
+        .eq("community_id",community.id).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(30)
+    ]);
+    if(viewToken!==splashCommunityViewToken)return;
+    pollList.replaceChildren();eventList.replaceChildren();
+    if(pollResult.error)moduleEmpty(pollList,"No se pudieron cargar las encuestas.");
+    else if(!pollResult.data?.length)moduleEmpty(pollList,"Todavía no hay encuestas en esta comunidad.");
+    else {
+      const ids=pollResult.data.map(p=>p.id);
+      const voteResult=await supabase.from("splash_community_poll_votes").select("poll_id,user_id,option_index").in("poll_id",ids);
+      if(viewToken!==splashCommunityViewToken)return;
+      const votes=voteResult.data||[];
+      pollResult.data.forEach(poll=>{
+        const box=moduleNode("article","splash-community-poll");
+        box.append(moduleNode("strong","",poll.question));
+        const mine=votes.find(v=>v.poll_id===poll.id&&v.user_id===currentUser.id);
+        const closed=Boolean(poll.closes_at&&new Date(poll.closes_at)<=new Date());
+        const total=votes.filter(v=>v.poll_id===poll.id).length;
+        poll.options.forEach((option,index)=>{
+          const count=votes.filter(v=>v.poll_id===poll.id&&Number(v.option_index)===index).length;
+          const button=moduleButton(option+" · "+count,async()=>{
+            if(closed)return;
+            const result=await supabase.from("splash_community_poll_votes").upsert(
+              {poll_id:poll.id,user_id:currentUser.id,option_index:index},{onConflict:"poll_id,user_id"}
+            );
+            if(result.error){moduleStatus(host,"No se pudo guardar tu voto: "+result.error.message,true);return;}
+            await loadCommunityActivities();
+          },"button button-outline splash-community-poll-option");
+          button.disabled=closed;
+          button.classList.toggle("is-selected",Boolean(mine&&Number(mine.option_index)===index));
+          box.append(button);
+        });
+        box.append(moduleNode("small","muted",total+" voto(s)"+(closed?" · Encuesta cerrada":" · Puedes cambiar tu voto")));
+        if(poll.author_id===currentUser.id)box.append(moduleButton("Eliminar encuesta",async()=>{
+          if(!window.confirm("¿Eliminar esta encuesta?"))return;
+          const {error}=await supabase.from("splash_community_polls").delete().eq("id",poll.id);
+          if(error){moduleStatus(host,"No se pudo eliminar: "+error.message,true);return;}
+          await loadCommunityActivities();
+        },"button button-outline button-small"));
+        pollList.append(box);
+      });
+      if(voteResult.error)moduleStatus(host,"Algunos resultados de votación no pudieron cargarse.",true);
+    }
+    if(eventResult.error)moduleEmpty(eventList,"No se pudieron cargar los eventos.");
+    else if(!eventResult.data?.length)moduleEmpty(eventList,"No hay próximos eventos en línea.");
+    else {
+      const ids=eventResult.data.map(e=>e.id);
+      const attendanceResult=await supabase.from("splash_community_event_attendees").select("event_id,user_id,response").in("event_id",ids);
+      if(viewToken!==splashCommunityViewToken)return;
+      const attendees=attendanceResult.data||[];
+      eventResult.data.forEach(item=>{
+        const box=moduleNode("article","splash-community-event");
+        const date=new Date(item.starts_at);
+        box.append(moduleNode("span","splash-community-category","EVENTO EN LÍNEA"),moduleNode("h4","",item.title));
+        if(item.description)box.append(moduleNode("p","muted",item.description));
+        box.append(moduleNode("time","muted",date.toLocaleString("es-PE",{dateStyle:"medium",timeStyle:"short"})));
+        const mine=attendees.find(a=>a.event_id===item.id&&a.user_id===currentUser.id);
+        const count=attendees.filter(a=>a.event_id===item.id&&a.response==="going").length;
+        box.append(moduleNode("small","muted",count+" persona(s) asistirán"));
+        box.append(moduleButton(mine?.response==="going"?"✓ Asistirás":mine?.response==="interested"?"Te interesa":"Me interesa",async()=>{
+          const {error}=await supabase.from("splash_community_event_attendees").upsert(
+            {event_id:item.id,user_id:currentUser.id,response:mine?.response==="going"?"interested":"going"},
+            {onConflict:"event_id,user_id"}
+          );
+          if(error){moduleStatus(host,"No se pudo actualizar tu respuesta: "+error.message,true);return;}
+          await loadCommunityActivities();
+        },"button button-outline button-small"));
+        if(item.created_by===currentUser.id)box.append(moduleButton("Eliminar evento",async()=>{
+          if(!window.confirm("¿Eliminar este evento?"))return;
+          const {error}=await supabase.from("splash_community_events").delete().eq("id",item.id);
+          if(error){moduleStatus(host,"No se pudo eliminar: "+error.message,true);return;}
+          await loadCommunityActivities();
+        },"button button-outline button-small"));
+        eventList.append(box);
+      });
+      if(attendanceResult.error)moduleStatus(host,"Algunas respuestas a eventos no pudieron cargarse.",true);
+    }
+  }
+
   async function loadCommunityPosts() {
     const { data: posts, error } = await supabase.from("splash_community_posts")
       .select("id,community_id,author_id,body,created_at")
@@ -3284,12 +3420,17 @@ async function openSplashCommunity(host, community) {
   }
 
   await loadCommunityPosts();
+  await loadCommunityActivities();
   if (viewToken !== splashCommunityViewToken) return;
   splashCommunityRealtimeChannel = supabase.channel("splash-community-posts-" + community.id)
     .on("postgres_changes", {
       event: "*", schema: "public", table: "splash_community_posts",
       filter: "community_id=eq." + community.id
     }, () => { void loadCommunityPosts(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "splash_community_polls", filter: "community_id=eq." + community.id }, () => { void loadCommunityActivities(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "splash_community_events", filter: "community_id=eq." + community.id }, () => { void loadCommunityActivities(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "splash_community_poll_votes" }, () => { void loadCommunityActivities(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "splash_community_event_attendees" }, () => { void loadCommunityActivities(); })
     .subscribe();
 }
 function loadModuleWatch(host) {
