@@ -2651,6 +2651,7 @@ function showSection(sectionName) {
     configuracion: "#configuracion",
     "admin-users": "#administrador",
     "admin-create": "#administrador",
+    "admin-reports": "#administrador",
     marketplace: "#marketplace",
     "marketplace-inbox": "#marketplace-inbox",
     "aureon-module-page": "#aureon-module-page",
@@ -2675,13 +2676,15 @@ function showSection(sectionName) {
   }
 
   if (target) target.hidden = false;
-  if (sectionName === "admin-users" || sectionName === "admin-create") {
-    const usersPanel=$("#admin-users-panel"),createPanel=$("#admin-create-panel");
+  if (sectionName === "admin-users" || sectionName === "admin-create" || sectionName === "admin-reports") {
+    const usersPanel=$("#admin-users-panel"),createPanel=$("#admin-create-panel"),reportsPanel=$("#admin-reports-panel");
     if(usersPanel)usersPanel.hidden=sectionName!=="admin-users";
     if(createPanel)createPanel.hidden=sectionName!=="admin-create";
+    if(reportsPanel)reportsPanel.hidden=sectionName!=="admin-reports";
     document.querySelectorAll(".admin-tab-button").forEach(button=>{const selected=button.dataset.section===sectionName;button.setAttribute("aria-selected",String(selected));button.classList.toggle("button-outline",!selected);});
     if(adminDirectoryTimer)window.clearInterval(adminDirectoryTimer);adminDirectoryTimer=null;
     if(sectionName==="admin-users"){void loadAdminUserDirectory();adminDirectoryTimer=window.setInterval(()=>{if(isSplashAdmin()&&!$("#administrador")?.hidden&&!$("#admin-users-panel")?.hidden)void loadAdminUserDirectory();},30000);}
+    if(sectionName==="admin-reports")void loadAdminReports();
   }else if(adminDirectoryTimer){window.clearInterval(adminDirectoryTimer);adminDirectoryTimer=null;}
   window.scrollTo({ top: 0, behavior: "smooth" });
   const mobilePanel = $("#mobile-menu-panel");
@@ -5993,6 +5996,53 @@ async function loadAdminUserDirectory() {
   }catch(error){
     if(summary)summary.textContent="No se pudo cargar el directorio.";
     const message=document.createElement("p");message.className="muted";message.textContent=error?.message||"Error al cargar las cuentas.";list.append(message);
+  }
+}
+async function loadAdminReports() {
+  const panel=$("#admin-reports-panel"),list=$("#admin-reports-list"),summary=$("#admin-reports-summary");
+  if(!panel||!list)return;
+  if(!isSplashAdmin()){panel.hidden=true;return;}
+  list.replaceChildren();if(summary)summary.textContent="Cargando reportes…";
+  try {
+    const {data:reports,error}=await supabase.from("splash_content_reports")
+      .select("id,reporter_id,target_type,target_id,reason,details,status,created_at,reviewed_at")
+      .in("status",["pending","reviewing"]).order("created_at",{ascending:false}).limit(100);
+    if(error)throw error;
+    if(summary)summary.textContent+="";
+    if(summary)summary.textContent=reports.length+" reporte(s) pendiente(s) de revisión";
+    if(!reports.length){moduleEmpty(list,"No hay reportes pendientes. ¡Todo al día!");return;}
+    const reporterProfiles=await fetchProfiles([...new Set(reports.map(item=>item.reporter_id))]);
+    for(const report of reports){
+      const card=moduleNode("article","admin-report-card");
+      const reporter=reporterProfiles.get(report.reporter_id);
+      const reporterName=reporter?.display_name||reporter?.username||"Usuario";
+      const targetLabel=({post:"Publicación",video:"Video",profile:"Perfil",comment:"Comentario",community:"Comunidad"})[report.target_type]||"Contenido";
+      const reasonLabel=({spam:"Spam",harassment:"Acoso o intimidación",inappropriate:"Contenido inapropiado",privacy:"Privacidad o datos personales",impersonation:"Suplantación",other:"Otro"})[report.reason]||report.reason;
+      card.append(moduleNode("strong","",targetLabel+" · "+reasonLabel));
+      card.append(moduleNode("p","muted","Reportado por "+reporterName+" · "+new Date(report.created_at).toLocaleString("es-PE",{dateStyle:"medium",timeStyle:"short"})));
+      card.append(moduleNode("small","muted","ID de contenido: "+report.target_id));
+      if(report.details)card.append(moduleNode("p","",report.details));
+      const actions=moduleNode("div","aureon-module-actions");
+      actions.append(moduleButton("Marcar en revisión",async()=>{
+        const {error}=await supabase.from("splash_content_reports").update({status:"reviewing",reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",report.id);
+        if(error){moduleStatus(panel,"No se pudo actualizar: "+error.message,true);return;}
+        await loadAdminReports();
+      },"button button-outline button-small"));
+      actions.append(moduleButton("Resolver",async()=>{
+        const {error}=await supabase.from("splash_content_reports").update({status:"resolved",reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",report.id);
+        if(error){moduleStatus(panel,"No se pudo resolver: "+error.message,true);return;}
+        await loadAdminReports();
+      },"button button-small"));
+      actions.append(moduleButton("Descartar",async()=>{
+        const {error}=await supabase.from("splash_content_reports").update({status:"dismissed",reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",report.id);
+        if(error){moduleStatus(panel,"No se pudo descartar: "+error.message,true);return;}
+        await loadAdminReports();
+      },"button button-outline button-small"));
+      card.append(actions);list.append(card);
+    }
+  } catch(error) {
+    if(summary)summary.textContent="No se pudieron cargar los reportes.";
+    moduleStatus(panel,error?.message||"Error al cargar reportes.",true);
   }
 }
 function updateAccountSecuritySummary() {
@@ -10006,6 +10056,23 @@ async function loadSocialPosts() {
         await loadSocialPosts();
       });
       card.append(inviteButton);
+    }
+
+    if (post.author_id !== currentUser.id) {
+      const reportButton = document.createElement("button");
+      reportButton.type = "button"; reportButton.className = "button button-outline button-small social-post-report-button";
+      reportButton.textContent = "⚑ Reportar";
+      reportButton.addEventListener("click",async()=>{
+        const reasonChoice=window.prompt("Motivo del reporte:\n1. Spam\n2. Acoso o intimidación\n3. Contenido inapropiado\n4. Privacidad o datos personales\n5. Suplantación\n6. Otro");
+        if(reasonChoice===null)return;
+        const reason=({"1":"spam","2":"harassment","3":"inappropriate","4":"privacy","5":"impersonation","6":"other"})[reasonChoice.trim()];
+        if(!reason){window.alert("Elige un motivo válido del 1 al 6.");return;}
+        const details=window.prompt("Detalles opcionales (máximo 500 caracteres):")||"";
+        const {error}=await supabase.from("splash_content_reports").insert({reporter_id:currentUser.id,target_type:"post",target_id:post.id,reason,details:details.slice(0,500)});
+        if(error){window.alert(error.code==="23505"?"Ya reportaste esta publicación.":"No se pudo enviar el reporte: "+error.message);return;}
+        window.alert("Reporte enviado. Gracias por ayudar a mantener SPLASH seguro.");
+      });
+      card.append(reportButton);
     }
 
     const postReactions = reactions.filter(item => item.post_id === post.id);
