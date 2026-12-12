@@ -9034,13 +9034,19 @@ document.querySelector("#video-search")?.addEventListener("keydown", event => {
 });
 
 
-// MURO SOCIAL: publicaciones de texto de la comunidad.
+// MURO SOCIAL SPLASH: publicaciones con imágenes, reacciones y comentarios.
 function formatSocialPostDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
-
+function socialPostImageUrl(path) {
+  if (!path) return "";
+  return supabase.storage.from("social-post-images").getPublicUrl(path).data.publicUrl;
+}
+function socialReactionLabel(value) {
+  return ({ like: "👍", love: "❤️", laugh: "😂", wow: "😮", support: "🙌" })[value] || "👍";
+}
 async function loadSocialPosts() {
   const host = $("#social-post-feed");
   if (!host) return;
@@ -9050,7 +9056,7 @@ async function loadSocialPosts() {
   }
   host.replaceChildren();
   const { data, error } = await supabase.from("social_posts")
-    .select("id,author_id,body,created_at,updated_at")
+    .select("id,author_id,body,media_url,media_type,created_at,updated_at")
     .order("created_at", { ascending: false }).limit(50);
   if (error) {
     console.error("SPLASH: no se pudieron cargar las publicaciones:", error);
@@ -9061,7 +9067,18 @@ async function loadSocialPosts() {
     showEmpty(host, "Todavía no hay publicaciones. ¡Comparte la primera!");
     return;
   }
-  const profiles = await fetchProfiles(data.map(post => post.author_id));
+  const postIds = data.map(post => post.id);
+  const [reactionResult, commentResult] = await Promise.all([
+    supabase.from("social_post_reactions").select("id,post_id,user_id,reaction").in("post_id", postIds),
+    supabase.from("social_post_comments").select("id,post_id,author_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: true }).limit(500)
+  ]);
+  if (reactionResult.error) console.warn("SPLASH: no se pudieron cargar reacciones:", reactionResult.error.message);
+  if (commentResult.error) console.warn("SPLASH: no se pudieron cargar comentarios:", commentResult.error.message);
+  const reactions = reactionResult.data || [];
+  const comments = commentResult.data || [];
+  const profileIds = [...new Set([...data.map(p => p.author_id), ...comments.map(c => c.author_id)])];
+  const profiles = await fetchProfiles(profileIds);
+  const reactionTypes = ["like","love","laugh","wow","support"];
   for (const post of data) {
     const profile = profiles.get(post.author_id) || { id: post.author_id, display_name: "Usuario de Splash" };
     const card = document.createElement("article");
@@ -9076,7 +9093,7 @@ async function loadSocialPosts() {
     const date = document.createElement("time");
     date.className = "muted";
     date.dateTime = post.created_at;
-    date.textContent = formatSocialPostDate(post.created_at);
+    date.textContent = formatSocialPostDate(post.created_at) + (post.updated_at && post.updated_at !== post.created_at ? " · editada" : "");
     identity.append(name, date);
     header.append(identity);
     if (post.author_id === currentUser.id) {
@@ -9089,13 +9106,14 @@ async function loadSocialPosts() {
       menu.className = "social-post-menu";
       const edit = document.createElement("button");
       edit.type = "button";
-      edit.textContent = "Editar publicación";
+      edit.textContent = "Editar texto";
       edit.addEventListener("click", async () => {
         actions.open = false;
-        const next = window.prompt("Editar publicación:", post.body);
+        const next = window.prompt("Editar publicación:", post.body || "");
         if (next === null) return;
         const body = next.trim();
-        if (!body || body.length > 2000) { window.alert("Escribe entre 1 y 2000 caracteres."); return; }
+        if (!body && !post.media_url) { window.alert("La publicación debe tener texto o una imagen."); return; }
+        if (body.length > 2000) { window.alert("El texto admite hasta 2000 caracteres."); return; }
         const { error: updateError } = await supabase.from("social_posts")
           .update({ body, updated_at: new Date().toISOString() })
           .eq("id", post.id).eq("author_id", currentUser.id);
@@ -9108,21 +9126,132 @@ async function loadSocialPosts() {
       remove.textContent = "Eliminar publicación";
       remove.addEventListener("click", async () => {
         actions.open = false;
-        if (!window.confirm("¿Eliminar esta publicación?")) return;
+        if (!window.confirm("¿Eliminar esta publicación y sus comentarios y reacciones?")) return;
         const { error: deleteError } = await supabase.from("social_posts")
           .delete().eq("id", post.id).eq("author_id", currentUser.id);
         if (deleteError) { window.alert("No se pudo eliminar: " + deleteError.message); return; }
-        card.remove();
-        if (!host.querySelector(".social-post-card")) showEmpty(host, "Todavía no hay publicaciones. ¡Comparte la primera!");
+        if (post.media_url) await supabase.storage.from("social-post-images").remove([post.media_url]);
+        await loadSocialPosts();
       });
       menu.append(edit, remove);
       actions.append(summary, menu);
       header.append(actions);
     }
-    const body = document.createElement("p");
-    body.className = "social-post-body";
-    body.textContent = post.body;
-    card.append(header, body);
+    card.append(header);
+    if (post.body) {
+      const body = document.createElement("p");
+      body.className = "social-post-body";
+      body.textContent = post.body;
+      card.append(body);
+    }
+    if (post.media_url && post.media_type === "image") {
+      const media = document.createElement("img");
+      media.className = "social-post-image";
+      media.src = socialPostImageUrl(post.media_url);
+      media.alt = "Imagen compartida en Splash";
+      media.loading = "lazy";
+      card.append(media);
+    }
+
+    const postReactions = reactions.filter(item => item.post_id === post.id);
+    const reactionBar = document.createElement("div");
+    reactionBar.className = "social-post-reactions";
+    for (const type of reactionTypes) {
+      const count = postReactions.filter(item => item.reaction === type).length;
+      const mine = postReactions.some(item => item.user_id === currentUser.id && item.reaction === type);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "social-reaction-button" + (mine ? " is-active" : "");
+      button.setAttribute("aria-pressed", String(mine));
+      button.title = ({like:"Me gusta",love:"Me encanta",laugh:"Me divierte",wow:"Me sorprende",support:"Apoyo"})[type];
+      button.textContent = socialReactionLabel(type) + (count ? " " + count : "");
+      button.addEventListener("click", async () => {
+        const existing = postReactions.find(item => item.user_id === currentUser.id);
+        let result;
+        if (existing?.reaction === type) {
+          result = await supabase.from("social_post_reactions").delete().eq("post_id", post.id).eq("user_id", currentUser.id);
+        } else {
+          result = await supabase.from("social_post_reactions").upsert(
+            { post_id: post.id, user_id: currentUser.id, reaction: type },
+            { onConflict: "post_id,user_id" }
+          );
+        }
+        if (result.error) { window.alert("No se pudo guardar tu reacción: " + result.error.message); return; }
+        await loadSocialPosts();
+      });
+      reactionBar.append(button);
+    }
+    card.append(reactionBar);
+
+    const postComments = comments.filter(item => item.post_id === post.id);
+    const commentSection = document.createElement("section");
+    commentSection.className = "social-comments";
+    const commentHeading = document.createElement("strong");
+    commentHeading.className = "social-comments-heading";
+    commentHeading.textContent = "Comentarios (" + postComments.length + ")";
+    commentSection.append(commentHeading);
+    const commentList = document.createElement("div");
+    commentList.className = "social-comment-list";
+    for (const comment of postComments.slice(-20)) {
+      const commentProfile = profiles.get(comment.author_id) || { id: comment.author_id, display_name: "Usuario de Splash" };
+      const row = document.createElement("div");
+      row.className = "social-comment";
+      row.append(createAvatar(commentProfile, "social-comment-avatar"));
+      const content = document.createElement("div");
+      content.className = "social-comment-content";
+      const commentName = document.createElement("strong");
+      commentName.textContent = commentProfile.display_name || commentProfile.username || "Usuario";
+      const commentBody = document.createElement("p");
+      commentBody.textContent = comment.body;
+      const commentDate = document.createElement("small");
+      commentDate.textContent = formatSocialPostDate(comment.created_at);
+      content.append(commentName, commentBody, commentDate);
+      row.append(content);
+      if (comment.author_id === currentUser.id || post.author_id === currentUser.id) {
+        const deleteComment = document.createElement("button");
+        deleteComment.type = "button";
+        deleteComment.className = "social-comment-delete";
+        deleteComment.textContent = "Eliminar";
+        deleteComment.addEventListener("click", async () => {
+          const { error: removeError } = await supabase.from("social_post_comments").delete().eq("id", comment.id);
+          if (removeError) { window.alert("No se pudo eliminar el comentario: " + removeError.message); return; }
+          await loadSocialPosts();
+        });
+        row.append(deleteComment);
+      }
+      commentList.append(row);
+    }
+    commentSection.append(commentList);
+    const commentForm = document.createElement("form");
+    commentForm.className = "social-comment-form";
+    const commentInput = document.createElement("input");
+    commentInput.type = "text";
+    commentInput.maxLength = 1000;
+    commentInput.placeholder = "Escribe un comentario…";
+    commentInput.setAttribute("aria-label", "Escribe un comentario");
+    commentInput.required = true;
+    const commentSubmit = document.createElement("button");
+    commentSubmit.type = "submit";
+    commentSubmit.className = "button button-outline";
+    commentSubmit.textContent = "Comentar";
+    commentForm.append(commentInput, commentSubmit);
+    commentForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const body = commentInput.value.trim();
+      if (!body) return;
+      commentSubmit.disabled = true;
+      const { error: insertError } = await supabase.from("social_post_comments").insert({
+        post_id: post.id, author_id: currentUser.id, body
+      });
+      if (insertError) {
+        window.alert("No se pudo publicar el comentario: " + insertError.message);
+        commentSubmit.disabled = false;
+        return;
+      }
+      await loadSocialPosts();
+    });
+    commentSection.append(commentForm);
+    card.append(commentSection);
     host.append(card);
   }
 }
@@ -9131,9 +9260,36 @@ const socialPostForm = $("#social-post-form");
 const socialPostBody = $("#social-post-body");
 const socialPostCount = $("#social-post-count");
 const socialPostFeedback = $("#social-post-feedback");
+const socialPostImageInput = $("#social-post-image");
+const socialPostImagePreview = $("#social-post-image-preview");
+function updateSocialPostImagePreview() {
+  if (!socialPostImagePreview || !socialPostImageInput) return;
+  socialPostImagePreview.replaceChildren();
+  const file = socialPostImageInput.files?.[0];
+  if (!file) { socialPostImagePreview.hidden = true; return; }
+  if (file.size > 5 * 1024 * 1024) {
+    showMessage(socialPostFeedback, "La imagen no puede superar 5 MB.", true);
+    socialPostImageInput.value = "";
+    socialPostImagePreview.hidden = true;
+    return;
+  }
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
+    showMessage(socialPostFeedback, "Usa una imagen JPG, PNG o WebP.", true);
+    socialPostImageInput.value = "";
+    socialPostImagePreview.hidden = true;
+    return;
+  }
+  const image = document.createElement("img");
+  image.src = URL.createObjectURL(file);
+  image.alt = "Vista previa de la imagen";
+  image.onload = () => URL.revokeObjectURL(image.src);
+  socialPostImagePreview.append(image);
+  socialPostImagePreview.hidden = false;
+}
 socialPostBody?.addEventListener("input", () => {
   if (socialPostCount) socialPostCount.textContent = socialPostBody.value.length + " / 2000";
 });
+socialPostImageInput?.addEventListener("change", updateSocialPostImagePreview);
 socialPostForm?.addEventListener("submit", async event => {
   event.preventDefault();
   if (!currentUser) {
@@ -9141,21 +9297,43 @@ socialPostForm?.addEventListener("submit", async event => {
     return;
   }
   const body = socialPostBody?.value.trim() || "";
-  if (!body || body.length > 2000) {
-    showMessage(socialPostFeedback, "Escribe una publicación de hasta 2000 caracteres.", true);
+  const file = socialPostImageInput?.files?.[0] || null;
+  if (!body && !file) {
+    showMessage(socialPostFeedback, "Escribe algo o selecciona una imagen.", true);
+    return;
+  }
+  if (body.length > 2000) {
+    showMessage(socialPostFeedback, "El texto admite hasta 2000 caracteres.", true);
+    return;
+  }
+  if (file && (file.size > 5 * 1024 * 1024 || !["image/jpeg","image/png","image/webp"].includes(file.type))) {
+    showMessage(socialPostFeedback, "Selecciona una imagen JPG, PNG o WebP de máximo 5 MB.", true);
     return;
   }
   const submit = $("#social-post-submit");
   if (submit) submit.disabled = true;
-  showMessage(socialPostFeedback, "Publicando…");
+  showMessage(socialPostFeedback, "Publicando en Splash…");
+  let uploadedPath = null;
   try {
-    const { error } = await supabase.from("social_posts").insert({ author_id: currentUser.id, body });
+    if (file) {
+      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      uploadedPath = currentUser.id + "/" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await supabase.storage.from("social-post-images").upload(uploadedPath, file, {
+        cacheControl: "3600", upsert: false, contentType: file.type
+      });
+      if (uploadError) throw uploadError;
+    }
+    const { error } = await supabase.from("social_posts").insert({
+      author_id: currentUser.id, body, media_url: uploadedPath, media_type: uploadedPath ? "image" : null
+    });
     if (error) throw error;
     socialPostForm.reset();
     if (socialPostCount) socialPostCount.textContent = "0 / 2000";
+    updateSocialPostImagePreview();
     showMessage(socialPostFeedback, "¡Tu publicación ya está en Splash!");
     await loadSocialPosts();
   } catch (error) {
+    if (uploadedPath) await supabase.storage.from("social-post-images").remove([uploadedPath]);
     console.error("SPLASH: no se pudo publicar:", error);
     showMessage(socialPostFeedback, error?.message || "No se pudo publicar. Inténtalo de nuevo.", true);
   } finally {
