@@ -2785,6 +2785,7 @@ $("#mobile-menu-parental")?.addEventListener("click", () => {
 });
 
 const moduleDescriptions = {
+  discover: "Busca personas, publicaciones y videos y descubre perfiles de la comunidad.",
   communities: "Tus grupos de SPLASH, accesibles desde esta sección.",
   watch: "Prepara una sala para compartir un video con tus amigos.",
   music: "Reproduce archivos de audio desde este dispositivo.",
@@ -2903,6 +2904,131 @@ function closeSplashCommunityRealtime() {
   splashCommunityRealtimeChannel = null;
 }
 
+async function loadModuleDiscover(host) {
+  const card = moduleCard("Encuentra tu gente y contenido", "Busca personas, publicaciones y videos de SPLASH desde un solo lugar.");
+  const form = moduleNode("form", "splash-discover-search");
+  const input = moduleInput("Buscar personas, temas o videos…");
+  input.maxLength = 100;
+  input.setAttribute("aria-label", "Buscar en SPLASH");
+  const submit = moduleButton("Buscar", () => {}, "button");
+  submit.type = "submit";
+  form.append(input, submit);
+  const tabs = moduleNode("div", "splash-discover-tabs");
+  const resultHost = moduleNode("div", "splash-discover-results");
+  const categories = [["all","Todo"],["people","Personas"],["posts","Publicaciones"],["videos","Videos"]];
+  let activeTab = "all";
+  let lastTerm = "";
+  const tabButtons = new Map();
+  categories.forEach(([key,label]) => {
+    const button = moduleButton(label, () => {
+      activeTab = key;
+      tabButtons.forEach((node,id) => {
+        node.classList.toggle("is-active", id === key);
+        node.setAttribute("aria-pressed", String(id === key));
+      });
+      if (lastTerm) void runSearch(lastTerm);
+    }, "button button-outline splash-discover-tab");
+    button.setAttribute("aria-pressed", "false");
+    tabButtons.set(key,button);
+    tabs.append(button);
+  });
+  card.append(form,tabs,resultHost);
+  host.append(card);
+
+  const recommendations = moduleCard("Personas que puedes descubrir", "Perfiles recientes de la comunidad para que conozcas a más creadores.");
+  const peopleHost = moduleNode("div","splash-discover-people");
+  recommendations.append(peopleHost);
+  host.append(recommendations);
+
+  function setEmpty(message) { resultHost.replaceChildren(moduleNode("p","muted aureon-module-empty",message)); }
+  function profileName(profile) { return profile.display_name || profile.username || "Usuario de SPLASH"; }
+  function appendProfile(profile, target) {
+    const row = moduleNode("article","splash-discover-person");
+    row.append(createAvatar(profile,"splash-discover-avatar"));
+    const copy = moduleNode("div","splash-discover-person-copy");
+    copy.append(moduleNode("strong","",profileName(profile)));
+    if(profile.username) copy.append(moduleNode("span","muted","@"+profile.username));
+    if(profile.bio) copy.append(moduleNode("p","muted",profile.bio));
+    row.append(copy,moduleButton("Ver perfil",()=>void openPublicChannel(profile.id),"button button-outline button-small"));
+    target.append(row);
+  }
+  async function runSearch(term) {
+    lastTerm = term.trim();
+    resultHost.replaceChildren();
+    if(!lastTerm) { setEmpty("Escribe algo para comenzar a descubrir SPLASH."); return; }
+    const pattern = "%"+lastTerm.replace(/[%_]/g,"\\async function loadModuleCommunity(host) {")+"%";
+    submit.disabled = true;
+    resultHost.append(moduleNode("p","muted","Buscando en SPLASH…"));
+    try {
+      const jobs = [];
+      if(activeTab==="all"||activeTab==="people") jobs.push(supabase.from("profiles")
+        .select("id,display_name,username,avatar_url,bio,created_at")
+        .or("username.ilike."+pattern+",display_name.ilike."+pattern+",bio.ilike."+pattern)
+        .neq("id",currentUser.id).order("created_at",{ascending:false}).limit(20).then(r=>({kind:"people",...r})));
+      if(activeTab==="all"||activeTab==="posts") jobs.push(supabase.from("social_posts")
+        .select("id,author_id,body,media_url,media_type,created_at")
+        .ilike("body",pattern).order("created_at",{ascending:false}).limit(20).then(r=>({kind:"posts",...r})));
+      if(activeTab==="all"||activeTab==="videos") jobs.push(supabase.from("videos")
+        .select("id,title,description,video_type,storage_path,thumbnail_path,created_at,published,user_id,status,maturity_level")
+        .eq("published",true).eq("status","approved").ilike("title",pattern)
+        .order("created_at",{ascending:false}).limit(20).then(r=>({kind:"videos",...r})));
+      const results = await Promise.all(jobs);
+      resultHost.replaceChildren();
+      let total = 0;
+      for(const result of results) {
+        if(result.error) { console.warn("SPLASH Descubrir: error en "+result.kind,result.error); continue; }
+        const items = result.data || [];
+        if(!items.length) continue;
+        const section = moduleNode("section","splash-discover-result-section");
+        section.append(moduleNode("h4","",({people:"Personas",posts:"Publicaciones",videos:"Videos"})[result.kind]));
+        if(result.kind==="people") {
+          items.forEach(profile=>appendProfile(profile,section));
+        } else if(result.kind==="posts") {
+          const profiles = await fetchProfiles([...new Set(items.map(item=>item.author_id))]);
+          items.forEach(post=>{
+            const item = moduleNode("article","splash-discover-post");
+            const author = profiles.get(post.author_id);
+            item.append(moduleNode("strong","",profileName(author||{})));
+            item.append(moduleNode("p","",post.body));
+            if(post.media_url && post.media_type==="image") {
+              const image = moduleNode("img","splash-discover-post-image");
+              image.src = socialPostImageUrl(post.media_url); image.alt="Imagen de publicación"; image.loading="lazy";
+              item.append(image);
+            }
+            item.append(moduleNode("small","muted",formatSocialPostDate(post.created_at)));
+            item.append(moduleButton("Ver publicaciones",()=>{showSection("publicaciones");void loadSocialPosts();},"button button-outline button-small"));
+            section.append(item);
+          });
+        } else {
+          const maxMaturity = parentalStatus.supervised ? Number(parentalStatus.maturity_level||0) : 3;
+          for(const video of items) {
+            if(Number(video.maturity_level||0)>maxMaturity) continue;
+            const videoCard = await createVideoCard(video,video.video_type==="short");
+            if(videoCard) section.append(videoCard);
+          }
+        }
+        if(section.children.length>1) { resultHost.append(section); total += items.length; }
+      }
+      if(!total) setEmpty("No encontramos resultados para «"+lastTerm+"». Prueba con otras palabras.");
+    } catch(error) {
+      console.error("SPLASH Descubrir: búsqueda fallida",error);
+      setEmpty("No se pudo completar la búsqueda. Inténtalo de nuevo.");
+    } finally { submit.disabled = false; }
+  }
+  form.addEventListener("submit",event=>{event.preventDefault();void runSearch(input.value);});
+  const allButton=tabButtons.get("all");
+  allButton.classList.add("is-active");
+  allButton.setAttribute("aria-pressed","true");
+  const {data:profiles,error} = await supabase.from("profiles")
+    .select("id,display_name,username,avatar_url,bio,created_at")
+    .neq("id",currentUser.id).order("created_at",{ascending:false}).limit(8);
+  if(error) {
+    moduleEmpty(peopleHost,"No se pudieron cargar las recomendaciones ahora.");
+    console.warn("SPLASH: no se pudieron cargar perfiles recomendados:",error);
+  } else if(!profiles?.length) {
+    moduleEmpty(peopleHost,"Todavía no hay otros perfiles para recomendar.");
+  } else profiles.forEach(profile=>appendProfile(profile,peopleHost));
+}
 async function loadModuleCommunity(host) {
   closeSplashCommunityRealtime();
   const createCard = moduleCard("Crea una comunidad", "Un espacio público para compartir ideas, conversar y reunir personas con intereses comunes.");
@@ -3481,6 +3607,7 @@ async function renderAureonModule(button) {
   if(key!=="lab"&&key!=="watch"&&key!=="music"&&key!=="ai"&&!moduleRequireLogin())return;
   try {
     switch(key){
+      case "discover": await loadModuleDiscover(host); break;
       case "communities": await loadModuleCommunity(host); break;
       case "watch": loadModuleWatch(host); break;
       case "music": loadModuleMusic(host); break;
