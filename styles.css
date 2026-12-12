@@ -4420,3 +4420,16 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .admin-user-handle,.admin-user-dates{margin:6px 0 0;color:var(--muted,#68778c);font-size:.9rem;overflow-wrap:anywhere}
 .admin-user-reset{margin-top:12px}
 @media(max-width:600px){.admin-tabs{display:grid;grid-template-columns:1fr 1fr}.admin-tab-button{min-width:0;width:100%}.admin-create-account-form .button{width:100%}}
+
+
+/* SPLASH · progreso real de subida de videos */
+.splash-upload-progress{display:flex;align-items:center;gap:13px;width:100%;margin:12px 0;padding:14px;border:1px solid var(--border,#dce5f0);border-radius:13px;background:var(--panel,#fff);color:var(--text,#1c2940)}
+.splash-upload-progress[hidden]{display:none!important}
+.splash-upload-spinner{width:27px;height:27px;flex:0 0 27px;border:3px solid rgba(37,137,220,.18);border-top-color:#2589dc;border-radius:50%;animation:splash-upload-spin .8s linear infinite}
+.splash-upload-progress-copy{display:grid;gap:7px;flex:1;min-width:0}
+.splash-upload-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+#splash-upload-progress-percent{color:#2589dc;font-variant-numeric:tabular-nums;font-size:15px}
+.splash-upload-progress-track{height:8px;overflow:hidden;border-radius:999px;background:rgba(128,145,165,.2)}
+.splash-upload-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#2589dc,#24b6c5);transition:width .12s linear}
+.splash-upload-progress-copy small{color:var(--muted,#718096);font-size:11px}
+@keyframes splash-upload-spin{to{transform:rotate(360deg)}}
