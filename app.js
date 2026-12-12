@@ -1799,12 +1799,17 @@ async function startSplashUploadRecording() {
         lastModified: Date.now()
       });
       const maxVideoSize = 50 * 1024 * 1024;
-      if (!file.size) {
-        setSplashRecorderStatus("La grabación quedó vacía. Inténtalo otra vez.", true);
-        return;
-      }
-      if (file.size > maxVideoSize) {
-        setSplashRecorderStatus("La grabación supera el límite de 50 MB. Graba un video más corto para poder publicarlo.", true);
+      if (!file.size || file.size > maxVideoSize) {
+        if (splashUploadCameraStream) {
+          splashUploadCameraStream.getTracks().forEach(track => track.stop());
+          splashUploadCameraStream = null;
+        }
+        preview.srcObject = null;
+        button.classList.remove("is-recording");
+        label.textContent = "Grabar otra vez";
+        setSplashRecorderStatus(!file.size
+          ? "La grabación quedó vacía. Inténtalo otra vez."
+          : "La grabación supera el límite de 50 MB. Graba un video más corto para poder publicarlo.", true);
         return;
       }
       try {
