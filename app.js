@@ -9759,15 +9759,17 @@ async function loadSocialPosts() {
     return;
   }
   const postIds = data.map(post => post.id);
-  const [reactionResult, commentResult] = await Promise.all([
+  const [reactionResult, commentResult, collaborationResult] = await Promise.all([
     supabase.from("social_post_reactions").select("id,post_id,user_id,reaction").in("post_id", postIds),
-    supabase.from("social_post_comments").select("id,post_id,author_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: true }).limit(500)
+    supabase.from("social_post_comments").select("id,post_id,author_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: true }).limit(500),
+    supabase.from("social_post_collaborators").select("id,post_id,invited_user_id,invited_by,status,contribution,created_at").in("post_id", postIds)
   ]);
   if (reactionResult.error) console.warn("SPLASH: no se pudieron cargar reacciones:", reactionResult.error.message);
   if (commentResult.error) console.warn("SPLASH: no se pudieron cargar comentarios:", commentResult.error.message);
   const reactions = reactionResult.data || [];
   const comments = commentResult.data || [];
-  const profileIds = [...new Set([...data.map(p => p.author_id), ...comments.map(c => c.author_id)])];
+  const collaborations = collaborationResult.data || [];
+  const profileIds = [...new Set([...data.map(p => p.author_id), ...comments.map(c => c.author_id), ...collaborations.filter(c => c.status === "accepted").map(c => c.invited_user_id)])];
   const profiles = await fetchProfiles(profileIds);
   const reactionTypes = ["like","love","laugh","wow","support"];
   for (const post of data) {
@@ -9845,6 +9847,95 @@ async function loadSocialPosts() {
       media.alt = "Imagen compartida en Splash";
       media.loading = "lazy";
       card.append(media);
+    }
+
+    const postCollaborators = collaborations.filter(item => item.post_id === post.id);
+    const acceptedCollaborators = postCollaborators.filter(item => item.status === "accepted");
+    if (acceptedCollaborators.length) {
+      const credit = document.createElement("p");
+      credit.className = "social-post-collaborator-credit";
+      const names = acceptedCollaborators.map(item => {
+        const collaborator = profiles.get(item.invited_user_id);
+        return collaborator?.display_name || collaborator?.username || "Colaborador";
+      });
+      credit.textContent = "En colaboración con " + names.join(", ");
+      card.append(credit);
+    }
+    const myInvitation = postCollaborators.find(item => item.invited_user_id === currentUser.id);
+    if (myInvitation?.status === "pending") {
+      const invitation = document.createElement("div");
+      invitation.className = "social-post-collaboration-invite";
+      const inviter = profiles.get(myInvitation.invited_by);
+      const inviterName = inviter?.display_name || inviter?.username || "Un amigo";
+      const prompt = document.createElement("p");
+      prompt.textContent = inviterName + " te invitó a colaborar en esta publicación.";
+      const accept = document.createElement("button");
+      accept.type = "button"; accept.className = "button button-small"; accept.textContent = "Aceptar";
+      const reject = document.createElement("button");
+      reject.type = "button"; reject.className = "button button-outline button-small"; reject.textContent = "Rechazar";
+      accept.addEventListener("click", async () => {
+        accept.disabled = true; reject.disabled = true;
+        const {error} = await supabase.from("social_post_collaborators").update({status:"accepted",updated_at:new Date().toISOString()}).eq("id",myInvitation.id);
+        if(error){window.alert("No se pudo aceptar la colaboración: "+error.message);accept.disabled=false;reject.disabled=false;return;}
+        await loadSocialPosts();
+      });
+      reject.addEventListener("click", async () => {
+        accept.disabled = true; reject.disabled = true;
+        const {error} = await supabase.from("social_post_collaborators").update({status:"rejected",updated_at:new Date().toISOString()}).eq("id",myInvitation.id);
+        if(error){window.alert("No se pudo rechazar la colaboración: "+error.message);accept.disabled=false;reject.disabled=false;return;}
+        await loadSocialPosts();
+      });
+      invitation.append(prompt,accept,reject);
+      card.append(invitation);
+    }
+    acceptedCollaborators.forEach(item => {
+      const collaborator = profiles.get(item.invited_user_id);
+      if (item.contribution) {
+        const contribution = document.createElement("p");
+        contribution.className = "social-post-contribution";
+        contribution.textContent = (collaborator?.display_name || collaborator?.username || "Colaborador") + ": " + item.contribution;
+        card.append(contribution);
+      }
+      if (item.invited_user_id === currentUser.id) {
+        const contributionForm = document.createElement("form");
+        contributionForm.className = "social-post-contribution-form";
+        const contributionInput = document.createElement("input");
+        contributionInput.type = "text"; contributionInput.maxLength = 500;
+        contributionInput.placeholder = "Añade tu aporte a esta publicación…";
+        contributionInput.value = item.contribution || "";
+        const contributionSubmit = document.createElement("button");
+        contributionSubmit.type = "submit"; contributionSubmit.className = "button button-outline button-small"; contributionSubmit.textContent = "Guardar aporte";
+        contributionForm.append(contributionInput,contributionSubmit);
+        contributionForm.addEventListener("submit",async event=>{
+          event.preventDefault();
+          const contribution=contributionInput.value.trim();
+          if(!contribution)return;
+          contributionSubmit.disabled=true;
+          const {error}=await supabase.from("social_post_collaborators").update({contribution,updated_at:new Date().toISOString()}).eq("id",item.id);
+          if(error){window.alert("No se pudo guardar tu aporte: "+error.message);contributionSubmit.disabled=false;return;}
+          await loadSocialPosts();
+        });
+        card.append(contributionForm);
+      }
+    });
+    if (post.author_id === currentUser.id) {
+      const inviteButton = document.createElement("button");
+      inviteButton.type = "button"; inviteButton.className = "button button-outline button-small social-post-invite-button";
+      inviteButton.textContent = "＋ Invitar colaborador";
+      inviteButton.addEventListener("click", async () => {
+        const handle = window.prompt("Escribe el nombre de usuario de un amigo (sin @):");
+        if (handle === null || !handle.trim()) return;
+        const username = handle.trim().replace(/^@/,"");
+        const {data:friend,error:profileError} = await supabase.from("profiles").select("id,username,display_name").eq("username",username).maybeSingle();
+        if(profileError||!friend){window.alert("No encontré ese usuario.");return;}
+        const {data:friendship,error:friendshipError}=await supabase.from("friendships").select("friend_id").eq("user_id",currentUser.id).eq("friend_id",friend.id).maybeSingle();
+        if(friendshipError||!friendship){window.alert("Solo puedes invitar a un amigo que ya haya aceptado tu solicitud.");return;}
+        const {error:inviteError}=await supabase.from("social_post_collaborators").insert({post_id:post.id,invited_user_id:friend.id,invited_by:currentUser.id});
+        if(inviteError){window.alert("No se pudo enviar la invitación: "+inviteError.message);return;}
+        window.alert("Invitación enviada a @"+friend.username+".");
+        await loadSocialPosts();
+      });
+      card.append(inviteButton);
     }
 
     const postReactions = reactions.filter(item => item.post_id === post.id);
