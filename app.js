@@ -9046,8 +9046,11 @@ async function loadSocialPosts() {
     const header = document.createElement("div");
     header.className = "social-post-header";
     header.append(createAvatar(profile, "social-post-avatar"));
-    const identity = document.createElement("div");
+    const identity = document.createElement("button");
+    identity.type = "button";
     identity.className = "social-post-identity";
+    identity.setAttribute("aria-label", "Abrir perfil de " + (profile.display_name || profile.username || "Usuario de Splash"));
+    identity.addEventListener("click", () => void openPublicChannel(post.author_id));
     const name = document.createElement("strong");
     name.textContent = profile.display_name || profile.username || "Usuario de Splash";
     const date = document.createElement("time");
