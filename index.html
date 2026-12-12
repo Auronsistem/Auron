@@ -744,6 +744,14 @@
         Publicar ahora
       </button>
 
+      <div id="splash-upload-progress" class="splash-upload-progress" role="status" aria-live="polite" hidden>
+        <span class="splash-upload-spinner" aria-hidden="true"></span>
+        <div class="splash-upload-progress-copy">
+          <div class="splash-upload-progress-heading"><strong id="splash-upload-progress-label">Subiendo tu video…</strong><strong id="splash-upload-progress-percent">0%</strong></div>
+          <div class="splash-upload-progress-track"><span id="splash-upload-progress-bar"></span></div>
+          <small>El porcentaje refleja los datos enviados al servidor.</small>
+        </div>
+      </div>
       <p id="upload-message" class="notice" aria-live="polite"></p>
     </form>
   </dialog>
