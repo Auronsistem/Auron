@@ -122,6 +122,7 @@
       <div class="sidebar-group-items" id="sidebar-group-items-administrator" hidden>
         <button type="button" class="side-link" data-section="admin-users" data-search-terms="usuarios cuentas correos directorio"><span>👥</span> Usuarios</button>
         <button type="button" class="side-link" data-section="admin-create" data-search-terms="crear cuentas registrar usuarios"><span>＋</span> Crear cuentas</button>
+<button type="button" class="side-link" data-section="admin-reports" data-search-terms="reportes denuncias moderación seguridad"><span>⚑</span> Reportes</button>
       </div>
     </div>
     <div class="sidebar-group sidebar-history-group" data-sidebar-group="history">
@@ -648,6 +649,7 @@
       <div class="admin-tabs" role="tablist" aria-label="Herramientas de administración">
         <button type="button" class="button admin-tab-button" data-section="admin-users" aria-selected="true">👥 Usuarios</button>
         <button type="button" class="button button-outline admin-tab-button" data-section="admin-create" aria-selected="false">＋ Crear cuentas</button>
+<button type="button" class="button button-outline admin-tab-button" data-section="admin-reports" aria-selected="false">⚑ Reportes</button>
       </div>
       <section class="content-panel admin-user-directory" id="admin-users-panel">
         <div class="admin-user-directory-head"><div><p class="eyebrow">DIRECTORIO DE CUENTAS</p><h3>👥 Usuarios registrados</h3><p class="muted">Correos y actividad de las cuentas creadas en SPLASH.</p></div><button id="admin-user-directory-refresh" class="button button-outline" type="button">↻ Actualizar</button></div>
@@ -664,6 +666,11 @@
           <p class="muted">La contraseña se envía de forma segura a Supabase Auth; no se guarda en texto visible.</p>
           <button id="admin-create-account-submit" class="button" type="submit">Crear cuenta</button><p id="admin-create-account-status" class="notice" aria-live="polite"></p>
         </form>
+      </section>
+      <section class="content-panel admin-create-panel" id="admin-reports-panel" hidden>
+        <div class="admin-user-directory-head"><div><p class="eyebrow">SEGURIDAD Y MODERACIÓN</p><h3>⚑ Reportes de la comunidad</h3><p class="muted">Revisa reportes enviados por los usuarios de SPLASH.</p></div><button id="admin-reports-refresh" class="button button-outline" type="button">↻ Actualizar</button></div>
+        <p id="admin-reports-summary" class="notice" aria-live="polite"></p>
+        <div id="admin-reports-list" class="admin-user-directory-list"><p class="muted">Carga los reportes para revisarlos.</p></div>
       </section>
     </section>
 
@@ -751,7 +758,7 @@
       <div class="mobile-menu-group admin-mobile-group" id="mobile-admin-group" hidden>
         <button class="mobile-menu-group-title" type="button" data-mobile-group-toggle="mobile-group-administrator" aria-expanded="false"><span class="sidebar-group-chevron">▸</span> ADMINISTRADOR</button>
         <div id="mobile-group-administrator" class="mobile-menu-group-items" hidden>
-          <button type="button" data-mobile-section="admin-users">👥 Usuarios</button><button type="button" data-mobile-section="admin-create">＋ Crear cuentas</button>
+          <button type="button" data-mobile-section="admin-users">👥 Usuarios</button><button type="button" data-mobile-section="admin-create">＋ Crear cuentas</button><button type="button" data-mobile-section="admin-reports">⚑ Reportes</button>
         </div>
       </div>
     </div>
