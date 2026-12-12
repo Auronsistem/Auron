@@ -4660,3 +4660,11 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .splash-community-poll-option{width:100%;text-align:left;justify-content:space-between}
 .splash-community-poll-option.is-selected{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--panel-light))}
 .splash-community-event h4{margin:0}
+
+.splash-daily-prompt{font-size:1.2rem;font-weight:700;line-height:1.55;padding:18px;border-radius:14px;background:var(--panel-light);border:1px solid var(--border)}
+.splash-achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.splash-achievement{display:grid;gap:7px;padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--panel-light);opacity:.7}
+.splash-achievement.is-earned{opacity:1;border-color:var(--primary)}
+.splash-achievement-icon{font-size:23px}
+.splash-achievement p{margin:0}
+.splash-achievement small{font-weight:700;color:var(--primary)}
