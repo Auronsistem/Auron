@@ -8584,18 +8584,31 @@ function splashSetChannelAvatar(host, profile, className) {
 }
 
 async function splashRefreshLikeState(videoId, likeButton) {
-  const [countResult, ownResult] = await Promise.all([
+  const [countResult, ownResult, commentsResult] = await Promise.all([
     supabase.from("video_likes").select("id", { count: "exact", head: true }).eq("video_id", videoId),
-    supabase.from("video_likes").select("id").eq("video_id", videoId).eq("user_id", currentUser.id).maybeSingle()
+    supabase.from("video_likes").select("id").eq("video_id", videoId).eq("user_id", currentUser.id).maybeSingle(),
+    supabase.from("video_comments").select("id", { count: "exact", head: true }).eq("video_id", videoId)
   ]);
   if (countResult.error) console.warn("No se pudo consultar el contador de likes:", countResult.error);
   if (ownResult.error) console.warn("No se pudo consultar tu like:", ownResult.error);
   const count = Number(countResult.count || 0);
+  const commentCount = Number(commentsResult.count || 0);
   const liked = Boolean(ownResult.data?.id);
-  likeButton.textContent = (liked ? "♥" : "♡") + " Me gusta · " + count;
+  likeButton.replaceChildren();
+  const heart = document.createElement("span");
+  heart.className = "video-like-heart";
+  heart.setAttribute("aria-hidden", "true");
+  heart.textContent = liked ? "♥" : "♡";
+  const total = document.createElement("span");
+  total.className = "video-like-count";
+  total.textContent = count.toLocaleString("es-PE");
+  likeButton.append(heart, total);
   likeButton.classList.toggle("is-liked", liked);
+  likeButton.setAttribute("aria-label", "Me gusta, " + count + (count === 1 ? " me gusta" : " me gusta") );
   likeButton.setAttribute("aria-pressed", String(liked));
-  return { count, liked };
+  const commentCountNode = likeButton.parentElement?.querySelector(".video-comment-count");
+  if (commentCountNode) commentCountNode.textContent = commentCount.toLocaleString("es-PE");
+  return { count, liked, commentCount };
 }
 
 async function splashRefreshChannelSubscriptionState(channelId, button, countNode) {
@@ -8739,12 +8752,13 @@ async function splashAttachVideoSocial(card, video) {
   const like = document.createElement("button");
   like.type = "button";
   like.className = "video-like-button";
-  like.textContent = "♡ Me gusta · 0";
+  like.innerHTML = '<span class="video-like-heart" aria-hidden="true">♡</span><span class="video-like-count">0</span>';
   like.setAttribute("aria-label", "Dar me gusta a este video");
   const commentToggle = document.createElement("button");
   commentToggle.type = "button";
   commentToggle.className = "video-comments-toggle";
-  commentToggle.textContent = "Comentarios";
+  commentToggle.innerHTML = '<span class="video-comment-bubble" aria-hidden="true"><i></i><i></i><i></i></span><span class="video-comment-count" aria-hidden="true">0</span>';
+  commentToggle.setAttribute("aria-label", "Abrir comentarios");
   commentToggle.setAttribute("aria-expanded", "false");
   const commentsPanel = document.createElement("section");
   commentsPanel.className = "video-comments-panel";
