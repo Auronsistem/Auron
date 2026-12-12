@@ -4677,3 +4677,8 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .social-post-contribution-form input{flex:1;min-width:0}
 .social-post-invite-button{margin:8px 0}
 .social-reaction-button:active{transform:scale(1.16)}
+
+.splash-discover-trends{display:grid;gap:10px}
+.splash-discover-trend-post{padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--panel-light)}
+.splash-discover-trend-post p{white-space:pre-wrap;overflow-wrap:anywhere}
+.splash-discover-trends .video-card{min-width:0}
