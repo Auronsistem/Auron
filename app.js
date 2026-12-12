@@ -8921,7 +8921,7 @@ async function splashAttachVideoSocial(card, video) {
       showMessage($("#video-search-status"), "No se pudo guardar tu like. Inténtalo de nuevo.", true);
     }
     await splashRefreshLikeState(video.id, like);
-    if (!state.liked && !$("#history-page")?.hidden && splashHistoryType === "liked") await loadHistoryVideos("liked");
+    if (state.liked && !$("#history-page")?.hidden && splashHistoryType === "liked") await loadHistoryVideos("liked");
     like.disabled = false;
   });
 
