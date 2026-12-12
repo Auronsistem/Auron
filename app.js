@@ -2893,47 +2893,277 @@ function youtubeVideoId(value) {
   } catch (_) {}
   return null;
 }
+let splashCommunityRealtimeChannel = null;
+let splashCommunityViewToken = 0;
+
+function closeSplashCommunityRealtime() {
+  if (!splashCommunityRealtimeChannel) return;
+  void supabase.removeChannel(splashCommunityRealtimeChannel);
+  splashCommunityRealtimeChannel = null;
+}
+
 async function loadModuleCommunity(host) {
-  const card = moduleCard("Tus comunidades y grupos", "Administra tus grupos desde aquí o desde Mensajes.");
-  card.append(moduleButton("＋ Crear grupo", () => {
-    const dialog = $("#create-group-dialog");
-    if (dialog && !dialog.open) dialog.showModal();
-  }));
-  host.append(card);
-  const list = moduleNode("div", "aureon-module-list");
-  host.append(list);
-  const { data: memberships, error } = await supabase.from("chat_group_members")
-    .select("group_id").eq("user_id", currentUser.id);
-  if (error) { moduleEmpty(list, "No se pudieron cargar tus grupos: " + error.message); return; }
-  const ids = [...new Set((memberships || []).map(item => item.group_id))];
-  if (!ids.length) { moduleEmpty(list, "Aún no participas en grupos. Puedes crear uno desde aquí o desde Mensajes."); return; }
-  const { data: groups, error: groupError } = await supabase.from("chat_groups")
-    .select("id,name,created_at,created_by").in("id", ids).order("created_at", { ascending: false });
-  if (groupError) { moduleEmpty(list, "No se pudieron cargar los grupos."); return; }
-  (groups || []).forEach(group => {
-    const row = moduleNode("div", "aureon-module-row");
-    const copy = moduleNode("div", "aureon-module-row-copy");
-    copy.append(moduleNode("strong", "", group.name), moduleNode("span", "muted", group.created_by === currentUser.id ? "Eres el creador" : "Grupo de SPLASH"));
-    const actions = moduleNode("div", "aureon-module-actions");
-    actions.append(moduleButton("Abrir chat", () => {
-      showSection("mensajes");
-      const link = [...document.querySelectorAll(".conversation-item.group-conversation")].find(item => item.dataset.groupId === group.id);
-      if (link) link.click();
-      else loadConversations().then(() => {
-        const refreshed = [...document.querySelectorAll(".conversation-item.group-conversation")].find(item => item.dataset.groupId === group.id);
-        if (refreshed) refreshed.click();
-      });
-    }));
-    actions.append(moduleButton(group.created_by === currentUser.id ? "Eliminar grupo" : "Salir del grupo", async () => {
-      const action = group.created_by === currentUser.id ? "delete" : "leave";
-      await manageGroupMembership(group, action, async () => {
-        host.replaceChildren();
-        await loadModuleCommunity(host);
-      });
-    }));
-    row.append(copy, actions);
-    list.append(row);
+  closeSplashCommunityRealtime();
+  const createCard = moduleCard("Crea una comunidad", "Un espacio público para compartir ideas, conversar y reunir personas con intereses comunes.");
+  const form = moduleNode("form", "splash-community-form");
+  const nameLabel = moduleNode("label", "splash-community-field");
+  nameLabel.append(moduleNode("span", "", "Nombre de la comunidad"));
+  const nameInput = moduleInput("Ej. Fans del cine, Arte digital…");
+  nameInput.maxLength = 60;
+  nameInput.required = true;
+  nameLabel.append(nameInput);
+  const descriptionLabel = moduleNode("label", "splash-community-field");
+  descriptionLabel.append(moduleNode("span", "", "Descripción"));
+  const descriptionInput = moduleNode("textarea", "aureon-module-input");
+  descriptionInput.rows = 3;
+  descriptionInput.maxLength = 500;
+  descriptionInput.placeholder = "¿De qué trata esta comunidad?";
+  descriptionLabel.append(descriptionInput);
+  const categoryLabel = moduleNode("label", "splash-community-field");
+  categoryLabel.append(moduleNode("span", "", "Categoría"));
+  const categoryInput = moduleNode("select", "aureon-module-input");
+  ["General", "Arte y creatividad", "Videojuegos", "Música", "Deportes", "Estudio", "Tecnología", "Lectura", "Cine y series", "Otros"].forEach(value => {
+    const option = moduleNode("option", "", value);
+    option.value = value;
+    categoryInput.append(option);
   });
+  categoryLabel.append(categoryInput);
+  const submit = moduleButton("＋ Crear comunidad", () => {}, "button");
+  submit.type = "submit";
+  form.append(nameLabel, descriptionLabel, categoryLabel, submit);
+  const createNotice = moduleNode("p", "muted splash-community-notice");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const name = nameInput.value.trim();
+    const description = descriptionInput.value.trim();
+    if (name.length < 3) { createNotice.textContent = "El nombre debe tener al menos 3 caracteres."; return; }
+    submit.disabled = true;
+    createNotice.textContent = "Creando comunidad…";
+    const { data: community, error } = await supabase.from("splash_communities").insert({
+      name,
+      description,
+      category: categoryInput.value,
+      created_by: currentUser.id
+    }).select("id,name,description,category,created_by,created_at").single();
+    if (error || !community) {
+      createNotice.textContent = "No se pudo crear la comunidad: " + (error?.message || "inténtalo otra vez.");
+      submit.disabled = false;
+      return;
+    }
+    const { error: memberError } = await supabase.from("splash_community_members").insert({
+      community_id: community.id,
+      user_id: currentUser.id,
+      role: "owner"
+    });
+    if (memberError) {
+      await supabase.from("splash_communities").delete().eq("id", community.id);
+      createNotice.textContent = "No se pudo activar tu membresía. Vuelve a intentarlo.";
+      submit.disabled = false;
+      return;
+    }
+    await openSplashCommunity(host, community);
+  });
+  createCard.append(form, createNotice);
+  host.append(createCard);
+
+  const directoryCard = moduleCard("Descubre comunidades", "Explora espacios públicos y entra a los que compartan tus intereses.");
+  const search = moduleInput("Buscar por nombre, descripción o categoría…");
+  search.setAttribute("aria-label", "Buscar comunidades");
+  directoryCard.append(search);
+  const mineTitle = moduleNode("h3", "splash-community-list-title", "Mis comunidades");
+  const mineList = moduleNode("div", "splash-community-grid");
+  const discoverTitle = moduleNode("h3", "splash-community-list-title", "Explorar");
+  const discoverList = moduleNode("div", "splash-community-grid");
+  directoryCard.append(mineTitle, mineList, discoverTitle, discoverList);
+  host.append(directoryCard);
+
+  const [communityResult, membershipResult] = await Promise.all([
+    supabase.from("splash_communities").select("id,name,description,category,created_by,created_at").order("created_at", { ascending: false }).limit(100),
+    supabase.from("splash_community_members").select("community_id").eq("user_id", currentUser.id)
+  ]);
+  if (communityResult.error || membershipResult.error) {
+    moduleEmpty(discoverList, "No se pudieron cargar las comunidades. Comprueba tu conexión e inténtalo de nuevo.");
+    console.warn("SPLASH: error al cargar comunidades:", communityResult.error || membershipResult.error);
+    return;
+  }
+  const joinedIds = new Set((membershipResult.data || []).map(item => item.community_id));
+  const communities = communityResult.data || [];
+  const mine = communities.filter(item => joinedIds.has(item.id));
+  const discover = communities.filter(item => !joinedIds.has(item.id));
+  function appendCommunityCards(items, target) {
+    if (!items.length) {
+      moduleEmpty(target, target === mineList ? "Todavía no te has unido a ninguna comunidad." : "No hay más comunidades por ahora. ¡Puedes crear la primera!");
+      return;
+    }
+    items.forEach(community => {
+      const card = moduleNode("article", "splash-community-card");
+      const category = moduleNode("span", "splash-community-category", community.category || "General");
+      const title = moduleNode("h4", "", community.name);
+      const description = moduleNode("p", "muted", community.description || "Esta comunidad todavía no tiene descripción.");
+      const footer = moduleNode("div", "splash-community-card-footer");
+      footer.append(moduleNode("span", "muted", joinedIds.has(community.id) ? "Ya formas parte" : "Comunidad pública"));
+      const open = moduleButton(joinedIds.has(community.id) ? "Abrir comunidad" : "Ver comunidad", () => {
+        void openSplashCommunity(host, community);
+      }, "button button-outline button-small");
+      footer.append(open);
+      card.append(category, title, description, footer);
+      card.dataset.search = [community.name, community.description, community.category].join(" ").toLocaleLowerCase("es");
+      target.append(card);
+    });
+  }
+  appendCommunityCards(mine, mineList);
+  appendCommunityCards(discover, discoverList);
+  search.addEventListener("input", () => {
+    const term = search.value.trim().toLocaleLowerCase("es");
+    directoryCard.querySelectorAll(".splash-community-card").forEach(card => {
+      card.hidden = Boolean(term) && !card.dataset.search.includes(term);
+    });
+  });
+}
+
+async function openSplashCommunity(host, community) {
+  closeSplashCommunityRealtime();
+  const viewToken = ++splashCommunityViewToken;
+  host.replaceChildren();
+  const toolbar = moduleNode("div", "splash-community-toolbar");
+  toolbar.append(moduleButton("← Comunidades", () => {
+    closeSplashCommunityRealtime();
+    void loadModuleCommunity(host);
+  }, "button button-outline"));
+  const titleCard = moduleCard(community.name, community.description || "Comunidad de SPLASH.");
+  titleCard.append(moduleNode("span", "splash-community-category", community.category || "General"));
+  host.append(toolbar, titleCard);
+
+  const { data: membership, error: membershipError } = await supabase.from("splash_community_members")
+    .select("community_id,role").eq("community_id", community.id).eq("user_id", currentUser.id).maybeSingle();
+  if (viewToken !== splashCommunityViewToken) return;
+  if (membershipError) {
+    moduleEmpty(host, "No se pudo comprobar tu membresía. Inténtalo de nuevo.");
+    return;
+  }
+  const isMember = Boolean(membership);
+  const actionCard = moduleCard(isMember ? "Ya estás dentro" : "Participa en esta comunidad",
+    isMember ? "Puedes publicar y conversar con las demás personas." : "Únete para compartir publicaciones en este espacio.");
+  if (isMember && membership.role !== "owner") {
+    actionCard.append(moduleButton("Salir de la comunidad", async () => {
+      const { error } = await supabase.from("splash_community_members").delete()
+        .eq("community_id", community.id).eq("user_id", currentUser.id);
+      if (error) { moduleStatus(host, "No se pudo salir de la comunidad: " + error.message, true); return; }
+      void openSplashCommunity(host, community);
+    }, "button button-outline"));
+  } else if (!isMember) {
+    actionCard.append(moduleButton("＋ Unirme", async () => {
+      const button = actionCard.querySelector("button");
+      if (button) button.disabled = true;
+      const { error } = await supabase.from("splash_community_members").insert({
+        community_id: community.id, user_id: currentUser.id, role: "member"
+      });
+      if (error) {
+        moduleStatus(host, "No se pudo unir: " + error.message, true);
+        if (button) button.disabled = false;
+        return;
+      }
+      void openSplashCommunity(host, community);
+    }, "button"));
+  }
+  host.append(actionCard);
+
+  const feedCard = moduleCard("Publicaciones", isMember ? "Comparte novedades, preguntas e ideas con la comunidad." : "Puedes leer las publicaciones públicas. Únete para publicar.");
+  const feed = moduleNode("div", "splash-community-feed");
+  if (isMember) {
+    const postForm = moduleNode("form", "splash-community-post-form");
+    const postInput = moduleNode("textarea", "aureon-module-input");
+    postInput.rows = 3;
+    postInput.maxLength = 2000;
+    postInput.required = true;
+    postInput.placeholder = "Comparte algo con esta comunidad…";
+    const postSubmit = moduleButton("Publicar", () => {}, "button");
+    postSubmit.type = "submit";
+    postForm.append(postInput, postSubmit);
+    postForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const body = postInput.value.trim();
+      if (!body) return;
+      postSubmit.disabled = true;
+      const { error } = await supabase.from("splash_community_posts").insert({
+        community_id: community.id,
+        author_id: currentUser.id,
+        body
+      });
+      if (error) {
+        moduleStatus(host, "No se pudo publicar: " + error.message, true);
+        postSubmit.disabled = false;
+        return;
+      }
+      postInput.value = "";
+      postSubmit.disabled = false;
+      await loadCommunityPosts();
+    });
+    feedCard.append(postForm);
+  }
+  feedCard.append(feed);
+  host.append(feedCard);
+
+  async function loadCommunityPosts() {
+    const { data: posts, error } = await supabase.from("splash_community_posts")
+      .select("id,community_id,author_id,body,created_at")
+      .eq("community_id", community.id).order("created_at", { ascending: false }).limit(100);
+    if (viewToken !== splashCommunityViewToken) return;
+    feed.replaceChildren();
+    if (error) {
+      moduleEmpty(feed, "No se pudieron cargar las publicaciones.");
+      console.warn("SPLASH: error al cargar publicaciones de comunidad:", error);
+      return;
+    }
+    if (!posts?.length) {
+      moduleEmpty(feed, "Todavía no hay publicaciones. ¡Puedes iniciar la conversación!");
+      return;
+    }
+    const authorIds = [...new Set(posts.map(post => post.author_id).filter(Boolean))];
+    const { data: profiles } = authorIds.length
+      ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", authorIds)
+      : { data: [] };
+    if (viewToken !== splashCommunityViewToken) return;
+    const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    posts.forEach(post => {
+      const author = profileById.get(post.author_id);
+      const displayName = author?.display_name || author?.username || (post.author_id === currentUser.id ? "Tú" : "Miembro de SPLASH");
+      const article = moduleNode("article", "splash-community-post");
+      const header = moduleNode("div", "splash-community-post-header");
+      const avatar = moduleNode("span", "splash-community-post-avatar", (displayName.trim().charAt(0) || "S").toLocaleUpperCase("es"));
+      if (author?.avatar_url) {
+        const image = document.createElement("img");
+        image.src = author.avatar_url;
+        image.alt = "";
+        avatar.replaceChildren(image);
+      }
+      const authorCopy = moduleNode("div", "splash-community-post-author");
+      authorCopy.append(moduleNode("strong", "", displayName));
+      if (author?.username) authorCopy.append(moduleNode("span", "muted", "@" + author.username));
+      const date = moduleNode("time", "muted", new Date(post.created_at).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" }));
+      date.dateTime = post.created_at;
+      header.append(avatar, authorCopy, date);
+      const body = moduleNode("p", "splash-community-post-body", post.body);
+      article.append(header, body);
+      if (post.author_id === currentUser.id || community.created_by === currentUser.id) {
+        article.append(moduleButton("Eliminar publicación", async () => {
+          const { error: deleteError } = await supabase.from("splash_community_posts").delete().eq("id", post.id);
+          if (deleteError) { moduleStatus(host, "No se pudo eliminar: " + deleteError.message, true); return; }
+          await loadCommunityPosts();
+        }, "button button-outline button-small"));
+      }
+      feed.append(article);
+    });
+  }
+
+  await loadCommunityPosts();
+  if (viewToken !== splashCommunityViewToken) return;
+  splashCommunityRealtimeChannel = supabase.channel("splash-community-posts-" + community.id)
+    .on("postgres_changes", {
+      event: "*", schema: "public", table: "splash_community_posts",
+      filter: "community_id=eq." + community.id
+    }, () => { void loadCommunityPosts(); })
+    .subscribe();
 }
 function loadModuleWatch(host) {
   const card = moduleCard("Crear sala de video", "Pega un enlace de YouTube. La sala genera un enlace compartible; la reproducción sincronizada entre dispositivos aún requiere un servicio de sala en tiempo real.");
