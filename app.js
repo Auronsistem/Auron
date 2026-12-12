@@ -2089,6 +2089,64 @@ async function loadVideos() {
   }
 }
 
+let splashHistoryType = "liked";
+let splashHistoryGeneration = 0;
+async function loadHistoryVideos(type = splashHistoryType) {
+  const grid = $("#history-video-grid");
+  if (!grid || !currentUser) { if (grid) showEmpty(grid, "Inicia sesión para consultar tu historial."); return; }
+  splashHistoryType = type === "saved" ? "saved" : "liked";
+  const generation = ++splashHistoryGeneration;
+  grid.replaceChildren();
+  const table = splashHistoryType === "saved" ? "video_saves" : "video_likes";
+  const { data: entries, error } = await supabase.from(table)
+    .select("video_id,created_at").eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false }).limit(300);
+  if (generation !== splashHistoryGeneration) return;
+  if (error) {
+    showEmpty(grid, "No se pudo cargar esta carpeta. Inténtalo de nuevo.");
+    console.warn("SPLASH: error al cargar historial:", error);
+    return;
+  }
+  const ids = [...new Set((entries || []).map(item => item.video_id).filter(Boolean))];
+  if (!ids.length) {
+    showEmpty(grid, splashHistoryType === "saved" ? "Todavía no has guardado videos." : "Todavía no has dado Me gusta a ningún video.");
+    return;
+  }
+  const { data: videos, error: videosError } = await supabase.from("videos").select("*").in("id", ids);
+  if (generation !== splashHistoryGeneration) return;
+  if (videosError) {
+    showEmpty(grid, "No se pudieron cargar los videos de esta carpeta.");
+    console.warn("SPLASH: error al consultar videos del historial:", videosError);
+    return;
+  }
+  const byId = new Map((videos || []).map(video => [video.id, video]));
+  const maxMaturity = parentalStatus.supervised ? Number(parentalStatus.maturity_level || 0) : 3;
+  let visibleCount = 0;
+  for (const entry of entries || []) {
+    const video = byId.get(entry.video_id);
+    if (!video || Number(video.maturity_level || 0) > maxMaturity) continue;
+    if (!((video.status === "approved" && video.published === true) || video.user_id === currentUser.id)) continue;
+    const card = await createVideoCard(video, false);
+    if (generation !== splashHistoryGeneration) return;
+    if (card) { grid.append(card); visibleCount++; }
+  }
+  if (!visibleCount) showEmpty(grid, "Los videos de esta carpeta ya no están disponibles.");
+}
+
+document.querySelectorAll("[data-history-type]").forEach(button => {
+  button.addEventListener("click", () => {
+    if (!currentUser) { openAuth(); return; }
+    document.querySelectorAll("[data-history-type]").forEach(item => item.classList.toggle("active", item === button));
+    const type = button.dataset.historyType === "saved" ? "saved" : "liked";
+    $("#history-page-title").textContent = type === "saved" ? "Guardados" : "Me gusta";
+    $("#history-page-description").textContent = type === "saved"
+      ? "Los videos que guardaste para verlos después."
+      : "Los videos a los que les diste Me gusta.";
+    showSection("history-page");
+    void loadHistoryVideos(type);
+  });
+});
+
 async function getSignedVideoUrl(storagePath) {
   if (!storagePath) return null;
 
@@ -2547,6 +2605,7 @@ function showSection(sectionName) {
     marketplace: "#marketplace",
     "marketplace-inbox": "#marketplace-inbox",
     "aureon-module-page": "#aureon-module-page",
+    "history-page": "#history-page",
     "parental-child-panel": "#parental-child-panel"
   };
   const targetSelector = sectionIds[sectionName] || `#${sectionName}`;
@@ -8611,6 +8670,42 @@ async function splashRefreshLikeState(videoId, likeButton) {
   return { count, liked, commentCount };
 }
 
+async function splashRefreshVideoSaveState(videoId, button) {
+  if (!currentUser || !button) return { saved: false };
+  const { data, error } = await supabase.from("video_saves").select("id")
+    .eq("video_id", videoId).eq("user_id", currentUser.id).maybeSingle();
+  if (error) console.warn("No se pudo consultar si el video está guardado:", error);
+  const saved = Boolean(data?.id);
+  button.classList.toggle("is-saved", saved);
+  button.setAttribute("aria-pressed", String(saved));
+  button.setAttribute("aria-label", saved ? "Quitar de Guardados" : "Guardar video");
+  button.title = saved ? "Guardado" : "Guardar";
+  return { saved };
+}
+
+async function splashToggleVideoSave(videoId, button) {
+  if (!currentUser) { openAuth(); return; }
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  try {
+    const state = await splashRefreshVideoSaveState(videoId, button);
+    const result = state.saved
+      ? await supabase.from("video_saves").delete().eq("video_id", videoId).eq("user_id", currentUser.id)
+      : await supabase.from("video_saves").insert({ video_id: videoId, user_id: currentUser.id });
+    if (result.error && result.error.code !== "23505") {
+      console.warn("No se pudo actualizar Guardados:", result.error);
+      showMessage($("#video-search-status"), "No se pudo actualizar Guardados. Inténtalo de nuevo.", true);
+      return;
+    }
+    await splashRefreshVideoSaveState(videoId, button);
+    if (state.saved && !$("#history-page")?.hidden && splashHistoryType === "saved") {
+      await loadHistoryVideos("saved");
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function splashRefreshChannelSubscriptionState(channelId, button, countNode) {
   if (!channelId) return { count: 0, subscribed: false };
   if (!currentUser) {
@@ -8744,6 +8839,13 @@ async function splashAttachVideoSocial(card, video) {
 
   const social = document.createElement("div");
   social.className = "video-social";
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "video-save-button";
+  save.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.3-6.5 4.3v-16a1 1 0 0 1 1-1Z"/></svg>';
+  save.setAttribute("aria-label", "Guardar video");
+  save.title = "Guardar";
+  save.addEventListener("click", () => void splashToggleVideoSave(video.id, save));
   const subscribe = document.createElement("button");
   subscribe.type = "button";
   subscribe.className = "video-subscribe-button";
@@ -8790,7 +8892,7 @@ async function splashAttachVideoSocial(card, video) {
   form.append(input, send);
   const socialActions = document.createElement("div");
   socialActions.className = "video-social-actions";
-  socialActions.append(like, subscribe, commentToggle);
+  socialActions.append(like, save, subscribe, commentToggle);
   commentsPanel.append(commentsHeader, comments, form);
   social.append(socialActions, commentsPanel);
   card.append(social);
@@ -8819,6 +8921,7 @@ async function splashAttachVideoSocial(card, video) {
       showMessage($("#video-search-status"), "No se pudo guardar tu like. Inténtalo de nuevo.", true);
     }
     await splashRefreshLikeState(video.id, like);
+    if (!state.liked && !$("#history-page")?.hidden && splashHistoryType === "liked") await loadHistoryVideos("liked");
     like.disabled = false;
   });
 
@@ -8846,6 +8949,7 @@ async function splashAttachVideoSocial(card, video) {
 
   await Promise.all([
     splashRefreshLikeState(video.id, like),
+    splashRefreshVideoSaveState(video.id, save),
     splashRefreshChannelSubscriptionState(video.user_id, subscribe, subscriberCount),
     splashLoadVideoComments(video.id, comments)
   ]);
