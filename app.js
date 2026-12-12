@@ -3473,6 +3473,8 @@ async function renderAureonModule(button) {
   $("#aureon-module-title").textContent=title;
   $("#aureon-module-heading").textContent=title;
   $("#aureon-module-description").textContent=moduleDescriptions[key]||"Herramientas de SPLASH";
+  const modulePill=page.querySelector(".module-status-pill");
+  if(modulePill)modulePill.textContent=key==="communities"?"En línea":"En desarrollo";
   document.querySelectorAll(".sidebar .side-link").forEach(link=>link.classList.toggle("active",link===button));
   const host=moduleSetContent(title,moduleDescriptions[key]||"Herramientas de SPLASH");
   if(!host)return;
