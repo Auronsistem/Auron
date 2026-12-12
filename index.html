@@ -57,6 +57,7 @@
       <button type="button" class="sidebar-group-title" aria-expanded="false" aria-controls="sidebar-group-items-principal"><span class="sidebar-group-chevron" aria-hidden="true">▸</span><span>CATÁLOGO</span></button>
       <div class="sidebar-group-items" id="sidebar-group-items-principal" hidden>
       <a href="#inicio" class="side-link active" data-search-terms="inicio principal home"><span>⌂</span> Inicio</a>
+      <a href="#publicaciones" class="side-link" data-search-terms="publicaciones muro social novedades texto comunidad"><span>✎</span> Publicaciones</a>
       <a href="#marketplace" class="side-link" data-search-terms="mercado tienda productos vendedores compras"><span>🛍</span> Mercado</a>
       <button type="button" class="side-link" id="marketplace-inbox-nav-link" data-section="marketplace-inbox" data-search-terms="bandeja solicitudes publicar productos aprobar" hidden><span>📥</span> Bandeja de publicaciones</button>
       <a href="#mensajes" class="side-link" data-search-terms="mensajes chat conversaciones"><span>☁</span> Mensajes</a>
@@ -141,6 +142,32 @@
       <span class="hero-sticker hero-sticker-two" aria-hidden="true">S!</span>
     </section>
 
+    <!-- MURO SOCIAL SPLASH -->
+    <section class="section splash-social-feed" id="publicaciones">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">COMUNIDAD SPLASH</p>
+          <h2>Publicaciones</h2>
+          <p class="muted">Comparte ideas, novedades y momentos con la comunidad.</p>
+        </div>
+      </div>
+      <form id="social-post-form" class="social-post-composer">
+        <label for="social-post-body">¿Qué quieres compartir?</label>
+        <textarea id="social-post-body" maxlength="2000" rows="3" placeholder="Escribe algo para la comunidad…" required></textarea>
+        <div class="social-post-compose-footer">
+          <small id="social-post-count">0 / 2000</small>
+          <button class="button" id="social-post-submit" type="submit">Publicar</button>
+        </div>
+        <p id="social-post-feedback" class="notice" aria-live="polite"></p>
+      </form>
+      <div class="social-post-feed-heading">
+        <h3>Lo que comparte la comunidad</h3>
+        <button class="button button-outline" id="social-post-refresh" type="button">↻ Actualizar</button>
+      </div>
+      <div id="social-post-feed" class="social-post-feed">
+        <p class="muted">Inicia sesión para ver las publicaciones.</p>
+      </div>
+    </section>
 
     <!-- INICIO: paneles funcionales de la interfaz Splash -->
     <section class="splash-home-grid" aria-label="Accesos principales de Splash">
@@ -944,6 +971,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=147"></script>
+  <script type="module" src="app.js?v=148"></script>
 </body>
 </html>
