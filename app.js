@@ -2941,6 +2941,42 @@ async function loadModuleDiscover(host) {
   recommendations.append(peopleHost);
   host.append(recommendations);
 
+  const trendsCard = moduleCard("Tendencias en SPLASH", "Publicaciones y videos recientes que están recibiendo reacciones.");
+  const trendsHost = moduleNode("div","splash-discover-trends");
+  trendsCard.append(trendsHost);
+  host.append(trendsCard);
+  async function loadDiscoverTrends() {
+    const since = new Date(Date.now()-7*86400000).toISOString();
+    const [postResult,videoResult] = await Promise.all([
+      supabase.from("social_posts").select("id,author_id,body,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(25),
+      supabase.from("videos").select("id,title,description,video_type,storage_path,thumbnail_path,created_at,published,user_id,status,maturity_level")
+        .eq("published",true).eq("status","approved").gte("created_at",since).order("created_at",{ascending:false}).limit(25)
+    ]);
+    const postIds=(postResult.data||[]).map(item=>item.id),videoIds=(videoResult.data||[]).map(item=>item.id);
+    const [postReactionResult,videoLikeResult]=await Promise.all([
+      postIds.length?supabase.from("social_post_reactions").select("post_id").in("post_id",postIds):Promise.resolve({data:[],error:null}),
+      videoIds.length?supabase.from("video_likes").select("video_id").in("video_id",videoIds):Promise.resolve({data:[],error:null})
+    ]);
+    const ranked=[];
+    (postResult.data||[]).forEach(item=>ranked.push({kind:"post",item,score:(postReactionResult.data||[]).filter(x=>x.post_id===item.id).length}));
+    (videoResult.data||[]).forEach(item=>ranked.push({kind:"video",item,score:(videoLikeResult.data||[]).filter(x=>x.video_id===item.id).length}));
+    ranked.sort((a,b)=>b.score-a.score||new Date(b.item.created_at)-new Date(a.item.created_at));
+    trendsHost.replaceChildren();
+    if(!ranked.length){moduleEmpty(trendsHost,"Todavía no hay tendencias esta semana. ¡Inicia la primera!");return;}
+    for(const entry of ranked.slice(0,6)){
+      if(entry.kind==="video"){
+        const card=await createVideoCard(entry.item,entry.item.video_type==="short");
+        if(card){card.append(moduleNode("small","muted",entry.score+" Me gusta"));trendsHost.append(card);}
+      }else{
+        const card=moduleNode("article","splash-discover-trend-post");
+        card.append(moduleNode("p","",entry.item.body||"Publicación de SPLASH"),moduleNode("small","muted",entry.score+" reacciones"));
+        card.append(moduleButton("Ver publicaciones",()=>{showSection("publicaciones");void loadSocialPosts();},"button button-outline button-small"));
+        trendsHost.append(card);
+      }
+    }
+  }
+  void loadDiscoverTrends();
+
   function setEmpty(message) { resultHost.replaceChildren(moduleNode("p","muted aureon-module-empty",message)); }
   function profileName(profile) { return profile.display_name || profile.username || "Usuario de SPLASH"; }
   function appendProfile(profile, target) {
