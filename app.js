@@ -2026,7 +2026,6 @@ uploadForm?.addEventListener("submit", async (event) => {
     if ($("#record-video-label")) $("#record-video-label").textContent = "Grabar con cámara";
     setSplashRecorderStatus("Pulsa el círculo rojo para empezar a grabar.");
 
-    const progressPanel = $("#splash-upload-progress");
     if (progressPanel) progressPanel.hidden = true;
     showMessage(
       message,
