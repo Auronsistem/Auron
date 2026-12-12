@@ -6045,6 +6045,7 @@ async function loadAdminReports() {
     moduleStatus(panel,error?.message||"Error al cargar reportes.",true);
   }
 }
+$("#admin-reports-refresh")?.addEventListener("click", () => void loadAdminReports());
 function updateAccountSecuritySummary() {
   const email = $("#settings-account-email");
   const username = $("#settings-account-username");
