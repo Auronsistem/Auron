@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./icons/aureon.svg?v=4">
   <title>Splash</title>
   <meta name="description" content="Splash: conecta, comparte y descubre.">
-  <link rel="stylesheet" href="styles.css?v=78">
+  <link rel="stylesheet" href="styles.css?v=79">
   <link rel="icon" href="./icons/banano-estudio.svg?v=2">
 </head>
 <body>
@@ -153,7 +153,13 @@
       </div>
       <form id="social-post-form" class="social-post-composer">
         <label for="social-post-body">¿Qué quieres compartir?</label>
-        <textarea id="social-post-body" maxlength="2000" rows="3" placeholder="Escribe algo para la comunidad…" required></textarea>
+        <textarea id="social-post-body" maxlength="2000" rows="3" placeholder="Escribe algo para la comunidad…"></textarea>
+        <div class="social-post-media-tools">
+          <label class="social-post-image-picker" for="social-post-image">📷 Añadir foto
+            <input id="social-post-image" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <div id="social-post-image-preview" class="social-post-image-preview" hidden></div>
+        </div>
         <div class="social-post-compose-footer">
           <small id="social-post-count">0 / 2000</small>
           <button class="button" id="social-post-submit" type="submit">Publicar</button>
@@ -972,6 +978,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=149"></script>
+  <script type="module" src="app.js?v=150"></script>
 </body>
 </html>
