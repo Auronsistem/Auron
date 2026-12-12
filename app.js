@@ -2125,9 +2125,7 @@ async function createVideoCard(video, isShort = false) {
   const heading = document.createElement("h3");
   heading.textContent = video.title || "Sin título";
 
-  const status = document.createElement("p");
-  status.className = "muted";
-  status.textContent = video.published === true ? "Publicado" : "No publicado";
+
 
   const belongsToOwnFolder = Boolean(currentUser && video.user_id === currentUser.id &&
     typeof video.storage_path === "string" && video.storage_path.startsWith(currentUser.id + "/"));
@@ -2179,22 +2177,16 @@ async function createVideoCard(video, isShort = false) {
     card.append(actions);
   }
 
-  const play = document.createElement("button");
-  play.type = "button";
-  play.className = "button full";
-  play.textContent = "▶ Ver video";
-
-  play.addEventListener("click", () => {
-    openUploadedVideo(signedUrl, video.title, false, video);
-  });
-
   preview.style.cursor = "pointer";
-  preview.addEventListener("click", () => {
+  preview.setAttribute("aria-label", "Abrir video: " + (video.title || "Video"));
+  preview.addEventListener("click", () => openUploadedVideo(signedUrl, video.title, false, video));
+  card.style.cursor = "pointer";
+  card.addEventListener("click", event => {
+    if (event.target.closest(".video-owner-actions")) return;
     openUploadedVideo(signedUrl, video.title, false, video);
   });
-
-  info.append(heading, status);
-  card.append(preview, info, play);
+  info.append(heading);
+  card.append(preview, info);
 
   return card;
 }
@@ -8749,9 +8741,25 @@ async function splashAttachVideoSocial(card, video) {
   like.className = "video-like-button";
   like.textContent = "♡ Me gusta · 0";
   like.setAttribute("aria-label", "Dar me gusta a este video");
+  const commentToggle = document.createElement("button");
+  commentToggle.type = "button";
+  commentToggle.className = "video-comments-toggle";
+  commentToggle.textContent = "Comentarios";
+  commentToggle.setAttribute("aria-expanded", "false");
+  const commentsPanel = document.createElement("section");
+  commentsPanel.className = "video-comments-panel";
+  commentsPanel.hidden = true;
+  const commentsHeader = document.createElement("header");
+  commentsHeader.className = "video-comments-panel-header";
   const commentTitle = document.createElement("strong");
   commentTitle.className = "video-comments-title";
   commentTitle.textContent = "Comentarios";
+  const closeComments = document.createElement("button");
+  closeComments.type = "button";
+  closeComments.className = "video-comments-close";
+  closeComments.textContent = "×";
+  closeComments.setAttribute("aria-label", "Cerrar comentarios y volver al video");
+  commentsHeader.append(commentTitle, closeComments);
   const comments = document.createElement("div");
   comments.className = "video-comments-list";
   const form = document.createElement("form");
@@ -8763,15 +8771,23 @@ async function splashAttachVideoSocial(card, video) {
   input.setAttribute("aria-label", "Escribe un comentario");
   const send = document.createElement("button");
   send.type = "submit";
-  send.className = "button button-outline";
+  send.className = "button";
   send.textContent = "Enviar";
   form.append(input, send);
   const socialActions = document.createElement("div");
   socialActions.className = "video-social-actions";
-  // El botón de suscripción queda junto al Like, como en un reproductor social.
-  socialActions.append(like, subscribe);
-  social.append(socialActions, commentTitle, comments, form);
+  socialActions.append(like, subscribe, commentToggle);
+  commentsPanel.append(commentsHeader, comments, form);
+  social.append(socialActions, commentsPanel);
   card.append(social);
+  const setCommentsOpen = open => {
+    commentsPanel.hidden = !open;
+    commentToggle.setAttribute("aria-expanded", String(open));
+    social.classList.toggle("comments-open", open);
+    if (open) input.focus({ preventScroll: true });
+  };
+  commentToggle.addEventListener("click", () => setCommentsOpen(true));
+  closeComments.addEventListener("click", () => setCommentsOpen(false));
 
   subscribe.addEventListener("click", async () => {
     await splashToggleChannelSubscription(video.user_id, subscribe, subscriberCount);
@@ -8821,14 +8837,7 @@ async function splashAttachVideoSocial(card, video) {
   ]);
 }
 
-const splashOriginalCreateVideoCard = createVideoCard;
-createVideoCard = async function(video, isShort = false) {
-  const card = await splashOriginalCreateVideoCard(video, isShort);
-  if (card && !isShort && video?.video_type === "video") {
-    await splashAttachVideoSocial(card, video);
-  }
-  return card;
-};
+// Las acciones sociales se muestran dentro del reproductor, nunca debajo de las miniaturas.
 
 async function openPublicChannel(userId) {
   if (!currentUser) { openAuth(); return; }
