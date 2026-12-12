@@ -4460,3 +4460,25 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .social-post-menu button:hover{background:var(--panel-light)}
 .social-post-menu button.danger{color:#ff7b86}
 @media(max-width:600px){.social-post-composer,.social-post-card{padding:14px}.social-post-feed-heading{align-items:flex-start}.social-post-compose-footer .button{min-width:104px}}
+
+
+/* Vista enfocada de conversación: oculta la lista hasta volver con la flecha. */
+.messaging-layout.chat-open { grid-template-columns: minmax(0, 1fr) !important; }
+.messaging-layout.chat-open .conversation-panel { display: none !important; }
+.messaging-layout.chat-open .chat-panel { grid-column: 1 / -1; width: 100%; min-height: 560px; }
+.chat-header { display: flex; align-items: center; gap: 12px; }
+.chat-back-button {
+  flex: 0 0 42px; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--panel-light); color: var(--text);
+  font-size: 25px; line-height: 1; cursor: pointer;
+}
+.chat-back-button:hover { border-color: var(--primary); transform: translateX(-2px); }
+.chat-header .chat-identity { flex: 1; min-width: 0; }
+@media (max-width: 650px) {
+  .messaging-layout.chat-open { display: block !important; }
+  .messaging-layout.chat-open .chat-panel { min-height: calc(100dvh - 170px); }
+  .messaging-layout.chat-open #chat-active { min-height: calc(100dvh - 190px); }
+  .messaging-layout.chat-open .message-list { max-height: none; min-height: 220px; flex: 1; }
+  .chat-header { flex-wrap: wrap; }
+  .chat-header .chat-identity { flex: 1 1 calc(100% - 58px); }
+}
