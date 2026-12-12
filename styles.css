@@ -4668,3 +4668,12 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .splash-achievement-icon{font-size:23px}
 .splash-achievement p{margin:0}
 .splash-achievement small{font-weight:700;color:var(--primary)}
+
+.social-post-collaborator-credit{margin:8px 0;color:var(--primary);font-size:13px;font-weight:700}
+.social-post-collaboration-invite{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;border-radius:10px;background:var(--panel-light)}
+.social-post-collaboration-invite p{width:100%;margin:0 0 4px}
+.social-post-contribution{padding:9px 12px;margin:7px 0;border-left:3px solid var(--primary);background:var(--panel-light);border-radius:6px}
+.social-post-contribution-form{display:flex;gap:8px;margin:8px 0}
+.social-post-contribution-form input{flex:1;min-width:0}
+.social-post-invite-button{margin:8px 0}
+.social-reaction-button:active{transform:scale(1.16)}
