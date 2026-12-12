@@ -2947,10 +2947,11 @@ async function loadModuleDiscover(host) {
   host.append(trendsCard);
   async function loadDiscoverTrends() {
     const since = new Date(Date.now()-7*86400000).toISOString();
+    const maxMaturity = parentalStatus.supervised ? Number(parentalStatus.maturity_level||0) : 3;
     const [postResult,videoResult] = await Promise.all([
       supabase.from("social_posts").select("id,author_id,body,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(25),
       supabase.from("videos").select("id,title,description,video_type,storage_path,thumbnail_path,created_at,published,user_id,status,maturity_level")
-        .eq("published",true).eq("status","approved").gte("created_at",since).order("created_at",{ascending:false}).limit(25)
+        .eq("published",true).eq("status","approved").lte("maturity_level",maxMaturity).gte("created_at",since).order("created_at",{ascending:false}).limit(25)
     ]);
     const postIds=(postResult.data||[]).map(item=>item.id),videoIds=(videoResult.data||[]).map(item=>item.id);
     const [postReactionResult,videoLikeResult]=await Promise.all([
@@ -2993,7 +2994,9 @@ async function loadModuleDiscover(host) {
     lastTerm = term.trim();
     resultHost.replaceChildren();
     if(!lastTerm) { setEmpty("Escribe algo para comenzar a descubrir SPLASH."); return; }
-    const pattern = "%"+lastTerm.replace(/[%_]/g,"\\async function loadModuleCommunity(host) {")+"%";
+    const safeTerm = lastTerm.replace(/[,%_()"]/g," ").replace(/\s+/g," ").trim();
+    if(!safeTerm){setEmpty("Escribe un término de búsqueda válido.");return;}
+    const pattern = "%"+safeTerm+"%";
     submit.disabled = true;
     resultHost.append(moduleNode("p","muted","Buscando en SPLASH…"));
     try {
