@@ -5153,6 +5153,23 @@ function clearMessaging() {
   if ($("#chat-active")) $("#chat-active").hidden = true;
   if (messageList) messageList.replaceChildren();
 }
+function returnToChatsList() {
+  $(".messaging-layout")?.classList.remove("chat-open");
+  activeConversation = null;
+  activeGroup = null;
+  activePeerProfile = null;
+  activePresenceRefresh = null;
+  if (messageRefreshTimer) window.clearInterval(messageRefreshTimer);
+  if (presenceRefreshTimer) window.clearInterval(presenceRefreshTimer);
+  messageRefreshTimer = null;
+  presenceRefreshTimer = null;
+  if ($("#chat-active")) $("#chat-active").hidden = true;
+  if ($("#chat-empty")) $("#chat-empty").hidden = false;
+  $("#group-management-actions")?.replaceChildren();
+  showMessage($("#message-status"), "");
+  loadConversations();
+}
+$("#back-to-chats")?.addEventListener("click", returnToChatsList);
 function otherParticipant(conversation) {
   return conversation.participant_one === currentUser.id ? conversation.participant_two : conversation.participant_one;
 }
@@ -5626,7 +5643,7 @@ async function refreshPrivateChatIdentity(peerId, profile = activePeerProfile) {
 async function openConversation(conversation, profile = null) {
   if (!currentUser || !conversation) return;
   $("#group-management-actions")?.replaceChildren();
-  activeGroup = null; activeConversation = conversation; activePeerProfile = profile; $("#chat-empty").hidden = true; $("#chat-active").hidden = false;
+  activeGroup = null; activeConversation = conversation; activePeerProfile = profile; $(".messaging-layout")?.classList.add("chat-open"); $("#chat-empty").hidden = true; $("#chat-active").hidden = false;
   $("#chat-kind").textContent = "CONVERSACIÓN PRIVADA";
   $("#group-audio-call").hidden = true; $("#group-video-call").hidden = true;
   $("#start-audio-call").hidden = false; $("#start-video-call").hidden = false;
@@ -6947,6 +6964,7 @@ async function openGroup(group) {
   if (!currentUser || !group) return;
   activeConversation = null;
   activeGroup = group;
+  $(".messaging-layout")?.classList.add("chat-open");
   $("#chat-empty").hidden = true;
   $("#chat-active").hidden = false;
   $("#chat-title").textContent = group.name;
