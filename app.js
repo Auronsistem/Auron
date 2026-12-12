@@ -3652,13 +3652,14 @@ async function loadModuleGalaxy(host) {
 async function loadModuleNotifications(host) {
   const userId=currentUser?.id;
   if(!userId){moduleEmpty(host,"Inicia sesión para consultar tus notificaciones.");return;}
-  const [friendsResult,parentsResult,messagesResult]=await Promise.all([
+  const [friendsResult,parentsResult,messagesResult,collaborationInvitesResult]=await Promise.all([
     supabase.from("friend_requests").select("id,sender_id,created_at").eq("recipient_id",userId).eq("status","pending").order("created_at",{ascending:false}).limit(30),
     supabase.from("parental_links").select("id,parent_id,created_at").eq("child_id",userId).eq("status","pending").order("created_at",{ascending:false}).limit(30),
-    supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").neq("sender_id",userId).is("read_at",null).order("created_at",{ascending:false}).limit(30)
+    supabase.from("messages").select("id,conversation_id,sender_id,body,created_at").neq("sender_id",userId).is("read_at",null).order("created_at",{ascending:false}).limit(30),
+    supabase.from("social_post_collaborators").select("id,post_id,invited_by,created_at").eq("invited_user_id",userId).eq("status","pending").order("created_at",{ascending:false}).limit(30)
   ]);
-  const friends=friendsResult.data||[],parents=parentsResult.data||[],messages=messagesResult.data||[];
-  const ids=[...new Set([...friends.map(x=>x.sender_id),...parents.map(x=>x.parent_id),...messages.map(x=>x.sender_id)].filter(Boolean))];
+  const friends=friendsResult.data||[],parents=parentsResult.data||[],messages=messagesResult.data||[],collaborationInvites=collaborationInvitesResult.data||[];
+  const ids=[...new Set([...friends.map(x=>x.sender_id),...parents.map(x=>x.parent_id),...messages.map(x=>x.sender_id),...collaborationInvites.map(x=>x.invited_by)].filter(Boolean))];
   let profiles=new Map();if(ids.length){try{profiles=await fetchProfiles(ids);}catch(error){console.warn("No se pudieron cargar perfiles:",error);}}
   const summary=moduleNode("div","aureon-module-stats aureon-notification-summary");
   [[friendsResult.error?"—":String(friends.length),"Solicitudes de amistad"],[parentsResult.error?"—":String(parents.length),"Solicitudes parentales"],[messagesResult.error?"—":String(messages.length),"Mensajes sin leer"]].forEach(([v,l])=>{const tile=moduleNode("div","content-panel aureon-stat-tile");tile.append(moduleNode("strong","",v),moduleNode("span","muted",l));summary.append(tile);});
@@ -3704,6 +3705,36 @@ async function loadModuleNotifications(host) {
     messageCard.append(list);
   }
   host.append(messageCard);
+  const collaborationCard=moduleCard("Invitaciones para colaborar",collaborationInvitesResult.error?"No se pudieron consultar las invitaciones.":collaborationInvites.length+" invitación(es) pendiente(s).");
+  if(collaborationInvitesResult.error)collaborationCard.append(moduleNode("p","notice",collaborationInvitesResult.error.message));
+  else if(!collaborationInvites.length)collaborationCard.append(moduleNode("p","muted aureon-module-empty","No tienes invitaciones de colaboración pendientes."));
+  else {
+    const {data:invitedPosts}=await supabase.from("social_posts").select("id,body").in("id",collaborationInvites.map(item=>item.post_id));
+    const postById=new Map((invitedPosts||[]).map(item=>[item.id,item]));
+    const list=moduleNode("div","aureon-notification-list");
+    for(const invite of collaborationInvites) {
+      const row=moduleNode("article","aureon-notification-item"),copy=moduleNode("div","aureon-module-row-copy");
+      const post=postById.get(invite.post_id);
+      const preview=post?.body?post.body.slice(0,120):"Publicación de SPLASH";
+      copy.append(moduleNode("strong","",displayName(profiles.get(invite.invited_by))),moduleNode("span","muted","Te invitó a colaborar: "+preview));
+      const actions=moduleNode("div","friend-request-actions");
+      const accept=moduleButton("Aceptar",async()=>{
+        accept.disabled=true;reject.disabled=true;
+        const {error}=await supabase.from("social_post_collaborators").update({status:"accepted",updated_at:new Date().toISOString()}).eq("id",invite.id);
+        if(error){moduleStatus(host,"No se pudo aceptar: "+error.message,true);accept.disabled=false;reject.disabled=false;return;}
+        await loadSocialPosts();await loadModuleNotifications(host);
+      },"button");
+      const reject=moduleButton("Rechazar",async()=>{
+        accept.disabled=true;reject.disabled=true;
+        const {error}=await supabase.from("social_post_collaborators").update({status:"rejected",updated_at:new Date().toISOString()}).eq("id",invite.id);
+        if(error){moduleStatus(host,"No se pudo rechazar: "+error.message,true);accept.disabled=false;reject.disabled=false;return;}
+        await loadModuleNotifications(host);
+      },"button button-outline");
+      actions.append(accept,reject);row.append(copy,actions);list.append(row);
+    }
+    collaborationCard.append(list);
+  }
+  host.append(collaborationCard);
   host.append(moduleNode("p","muted aureon-notification-footnote","Las solicitudes se actualizan automáticamente. Puedes aceptarlas o rechazarlas desde este centro; los cambios quedan guardados en tu cuenta."));
 }
 async function loadModulePrivacy(host) {
@@ -9769,7 +9800,7 @@ async function loadSocialPosts() {
   const reactions = reactionResult.data || [];
   const comments = commentResult.data || [];
   const collaborations = collaborationResult.data || [];
-  const profileIds = [...new Set([...data.map(p => p.author_id), ...comments.map(c => c.author_id), ...collaborations.filter(c => c.status === "accepted").map(c => c.invited_user_id)])];
+  const profileIds = [...new Set([...data.map(p => p.author_id), ...comments.map(c => c.author_id), ...collaborations.map(c => c.invited_user_id), ...collaborations.map(c => c.invited_by)])];
   const profiles = await fetchProfiles(profileIds);
   const reactionTypes = ["like","love","laugh","wow","support"];
   for (const post of data) {
