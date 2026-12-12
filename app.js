@@ -5141,7 +5141,15 @@ function claimIncomingMessageNotice(id) {
   return true;
 }
 
+function setMessagingChatView(isOpen) {
+  const layout = $(".messaging-layout");
+  const listPanel = $(".conversation-panel");
+  layout?.classList.toggle("chat-open", Boolean(isOpen));
+  if (listPanel) listPanel.hidden = Boolean(isOpen);
+}
+
 function clearMessaging() {
+  setMessagingChatView(false);
   activeConversation = null;
   activeGroup = null;
   conversationCache = [];
@@ -5154,7 +5162,7 @@ function clearMessaging() {
   if (messageList) messageList.replaceChildren();
 }
 function returnToChatsList() {
-  $(".messaging-layout")?.classList.remove("chat-open");
+  setMessagingChatView(false);
   activeConversation = null;
   activeGroup = null;
   activePeerProfile = null;
@@ -5643,7 +5651,7 @@ async function refreshPrivateChatIdentity(peerId, profile = activePeerProfile) {
 async function openConversation(conversation, profile = null) {
   if (!currentUser || !conversation) return;
   $("#group-management-actions")?.replaceChildren();
-  activeGroup = null; activeConversation = conversation; activePeerProfile = profile; $(".messaging-layout")?.classList.add("chat-open"); $("#chat-empty").hidden = true; $("#chat-active").hidden = false;
+  activeGroup = null; activeConversation = conversation; activePeerProfile = profile; setMessagingChatView(true); $("#chat-empty").hidden = true; $("#chat-active").hidden = false;
   $("#chat-kind").textContent = "CONVERSACIÓN PRIVADA";
   $("#group-audio-call").hidden = true; $("#group-video-call").hidden = true;
   $("#start-audio-call").hidden = false; $("#start-video-call").hidden = false;
@@ -6964,7 +6972,7 @@ async function openGroup(group) {
   if (!currentUser || !group) return;
   activeConversation = null;
   activeGroup = group;
-  $(".messaging-layout")?.classList.add("chat-open");
+  setMessagingChatView(true);
   $("#chat-empty").hidden = true;
   $("#chat-active").hidden = false;
   $("#chat-title").textContent = group.name;
