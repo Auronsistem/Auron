@@ -4687,3 +4687,13 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .admin-report-card p{margin:0;overflow-wrap:anywhere}
 .admin-report-card .aureon-module-actions{display:flex;gap:8px;flex-wrap:wrap}
 .social-post-report-button{margin:8px 0}
+
+
+/* Nuevos paneles sociales de Splash */
+.splash-feed-preferences{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:16px 0}
+.splash-feed-choice{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--panel-light);cursor:pointer}
+.splash-feed-choice input{width:18px;height:18px;accent-color:var(--primary)}
+.splash-live-room-feed,.splash-live-room-messages{max-height:220px;overflow:auto;margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.splash-live-room-message{padding:7px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+#chat-active[data-splash-chat-theme]{background:var(--chat-theme-panel)!important;color:var(--chat-theme-text)!important;border-color:var(--chat-theme-border)!important}
+#chat-active[data-splash-chat-theme] *{border-color:var(--chat-theme-border)}
