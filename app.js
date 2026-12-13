@@ -3523,9 +3523,10 @@ function loadModuleMusic(host) {
   host.append(card);
 }
 function loadModuleCollections(host) {
-  const card = moduleCard("Tu colección privada", "Guarda enlaces a videos, música o páginas. Estos marcadores se guardan en este navegador y en esta cuenta de dispositivo.");
+  const card = moduleCard("Tus colecciones privadas", "Organiza enlaces guardados por carpetas. Estos datos se guardan en este navegador y no se sincronizan todavía entre dispositivos.");
   const title = moduleInput("Nombre del elemento");
   const url = moduleInput("Enlace https://...");
+  const folder = moduleInput("Carpeta (por ejemplo: Videos favoritos)");
   const add = moduleButton("Guardar en Colecciones", () => {
     if (!title.value.trim() || !/^https?:\/\//i.test(url.value.trim())) {
       moduleStatus(host, "Escribe un nombre y un enlace http o https válido.", true); return;
@@ -3536,29 +3537,41 @@ function loadModuleCollections(host) {
       moduleStatus(host, "Ese enlace ya está guardado en tus Colecciones.", true);
       return;
     }
-    items.unshift({ title: title.value.trim().slice(0,100), url: normalizedUrl.slice(0,1000), saved_at: new Date().toISOString() });
-    writeModuleList("collections", items.slice(0,100));
-    title.value = ""; url.value = "";
+    items.unshift({ title: title.value.trim().slice(0,100), url: normalizedUrl.slice(0,1000), folder: folder.value.trim().slice(0,50)||"General", saved_at: new Date().toISOString() });
+    writeModuleList("collections", items.slice(0,300));
+    title.value = ""; url.value = ""; folder.value = "";
     loadModuleCollections(host);
   });
-  card.append(title, url, add);
+  card.append(title, url, folder, add);
   host.append(card);
-  const list = moduleNode("div", "aureon-module-list");
-  renderSavedItems(list, readModuleList("collections"), index => {
-    const items = readModuleList("collections"); items.splice(index,1); writeModuleList("collections",items); loadModuleCollections(host);
-  });
-  host.append(list);
+  const items=readModuleList("collections");
+  const folders=["Todas",...new Set(items.map(item=>item.folder||"General"))];
+  const filter=moduleNode("select","aureon-module-input");
+  folders.forEach(name=>{const option=moduleNode("option","",name);option.value=name;filter.append(option);});
+  const section=moduleNode("section","splash-collection-list");
+  const render=()=>{
+    section.replaceChildren();
+    const visible=filter.value==="Todas"?items:items.filter(item=>(item.folder||"General")===filter.value);
+    renderSavedItems(section,visible,index=>{
+      const original=items.indexOf(visible[index]);items.splice(original,1);writeModuleList("collections",items);loadModuleCollections(host);
+    });
+  };
+  filter.addEventListener("change",render);
+  host.append(moduleNode("label","","Ver carpeta"),filter,section);
+  render();
 }
 async function loadModuleCreator(host) {
-  const { data, error } = await supabase.from("videos")
-    .select("id,title,video_type,status,published,created_at")
-    .eq("user_id", currentUser.id)
-    .order("created_at", { ascending: false }).limit(100);
-  if (error) { moduleEmpty(host, "No se pudieron consultar tus publicaciones."); return; }
+  const [videoResult,postResult,statusResult] = await Promise.all([
+    supabase.from("videos").select("id,title,video_type,status,published,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(100),
+    supabase.from("social_posts").select("id",{count:"exact",head:true}).eq("author_id",currentUser.id),
+    supabase.from("status_posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id)
+  ]);
+  const {data,error}=videoResult;
+  if (error) { moduleEmpty(host, "No se pudieron consultar tus videos."); return; }
   const videos = data || [];
   const published = videos.filter(v => v.published === true).length;
   const stats = moduleNode("div", "aureon-module-stats");
-  [[videos.length,"Videos guardados"],[published,"Publicados"]].forEach(([value,label]) => {
+  [[videos.length,"Videos guardados"],[published,"Videos publicados"],[postResult.count||0,"Publicaciones"],[statusResult.count||0,"Estados"]].forEach(([value,label]) => {
     const tile = moduleNode("div","content-panel aureon-stat-tile");
     tile.append(moduleNode("strong","",String(value)),moduleNode("span","muted",label)); stats.append(tile);
   });
