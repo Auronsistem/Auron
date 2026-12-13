@@ -2804,7 +2804,11 @@ const moduleDescriptions = {
   galaxy: "Un resumen de tu espacio y actividad en SPLASH.",
   notifications: "Consulta solicitudes de amistad y mensajes pendientes.",
   privacy: "Revisa las opciones de privacidad, cuenta y supervisión disponibles en SPLASH.",
-  premium: "Consulta el estado de tu suscripción SPLASH."
+  premium: "Consulta el estado de tu suscripción SPLASH.",
+  chatcustom: "Personaliza la apariencia de tus conversaciones.",
+  smartfeed: "Ajusta tus intereses y preferencias del feed.",
+  live: "Crea salas temporales para conversar en tiempo real.",
+  planet: "Descubre los espacios y comunidades de Splash Planet."
 };
 
 function moduleStorageKey(name) {
@@ -3578,6 +3582,130 @@ async function loadModuleCreator(host) {
   if (!videos.length) moduleEmpty(list, "Todavía no has publicado videos. Usa Publicar para compartir el primero.");
   host.append(list, moduleNode("p","muted aureon-creator-note","Estas métricas reflejan publicaciones registradas. SPLASH todavía no dispone aquí de datos de visualizaciones, alcance o retención; no se muestran cifras estimadas."), moduleButton("Ir a Publicar", () => $("#open-upload")?.click()));
 }
+
+
+/* SPLASH: nuevas herramientas sociales */
+let splashLiveRoomChannel = null;
+let splashLiveRoomCode = null;
+function loadModuleChatThemes(host) {
+  const card = moduleCard("Personaliza tus conversaciones", "Elige un aspecto para el panel de chat. La preferencia se guarda en este dispositivo y en esta cuenta.");
+  const choices = [
+    ["default","Noche Splash"],["ocean","Océano"],["forest","Bosque"],["sunset","Atardecer"]
+  ];
+  const select = moduleNode("select","aureon-module-input");
+  choices.forEach(([value,label])=>{const option=moduleNode("option","",label);option.value=value;select.append(option);});
+  const key=moduleStorageKey("chat-theme");
+  const saved=localStorage.getItem(key)||"default"; select.value=saved;
+  const apply=()=>{
+    const palette={
+      default:["#111827","#f4f7ff","#26334a"],
+      ocean:["#092b3b","#e9fbff","#17617a"],
+      forest:["#142d25","#effff5","#32634b"],
+      sunset:["#38202c","#fff3f5","#774052"]
+    }[select.value]||["#111827","#f4f7ff","#26334a"];
+    const panel=$("#chat-active")||$("#mensajes");
+    if(panel){
+      panel.style.setProperty("--chat-theme-panel",palette[0]);
+      panel.style.setProperty("--chat-theme-text",palette[1]);
+      panel.style.setProperty("--chat-theme-border",palette[2]);
+      panel.dataset.splashChatTheme=select.value;
+    }
+    localStorage.setItem(key,select.value);
+    moduleStatus(host,"Tema aplicado. Se verá en este dispositivo al abrir tus conversaciones.");
+  };
+  select.addEventListener("change",apply);
+  card.append(moduleNode("label","","Tema de conversación"),select,moduleButton("Aplicar tema",apply));
+  host.append(card);
+  apply();
+  const note=moduleCard("Mensajes fijados y reacciones","Puedes seguir usando las reacciones que ya existen en los chats. La fijación permanente de mensajes requiere guardar ese estado en la base de datos; no se activará como si ya estuviera sincronizada.");
+  host.append(note);
+}
+function loadModuleSmartFeed(host) {
+  const key=moduleStorageKey("feed-preferences");
+  let prefs={topics:["creatividad","comunidad"],showNew:true,showFriends:true};
+  try{prefs={...prefs,...JSON.parse(localStorage.getItem(key)||"{}")};}catch(_){}
+  const card=moduleCard("Ajusta tu feed","Indica qué contenido prefieres encontrar. Estas preferencias quedan guardadas en este dispositivo; el ranking automático compartido todavía necesita integrarse con el servicio de recomendaciones.");
+  const topics=[
+    ["creatividad","Creatividad e ideas"],["videos","Videos"],["comunidad","Comunidades"],["tecnologia","Tecnología"],["arte","Arte y diseño"],["aprendizaje","Aprendizaje"]
+  ];
+  const list=moduleNode("div","splash-feed-preferences");
+  topics.forEach(([value,label])=>{
+    const wrap=moduleNode("label","splash-feed-choice");
+    const check=moduleNode("input","");check.type="checkbox";check.value=value;check.checked=prefs.topics.includes(value);
+    wrap.append(check,moduleNode("span","",label));list.append(wrap);
+  });
+  const friends=moduleNode("label","splash-feed-choice");
+  const friendsCheck=moduleNode("input","");friendsCheck.type="checkbox";friendsCheck.checked=prefs.showFriends;
+  friends.append(friendsCheck,moduleNode("span","","Dar prioridad a publicaciones de mis amistades"));
+  const fresh=moduleNode("label","splash-feed-choice");
+  const freshCheck=moduleNode("input","");freshCheck.type="checkbox";freshCheck.checked=prefs.showNew;
+  fresh.append(freshCheck,moduleNode("span","","Mostrar contenido reciente"));
+  card.append(list,friends,fresh,moduleButton("Guardar mis preferencias",()=>{
+    const selected=[...list.querySelectorAll("input:checked")].map(x=>x.value);
+    localStorage.setItem(key,JSON.stringify({topics:selected,showFriends:friendsCheck.checked,showNew:freshCheck.checked}));
+    moduleStatus(host,"Preferencias guardadas en este dispositivo.");
+  }));
+  host.append(card);
+}
+function loadModulePlanet(host) {
+  const card=moduleCard("Explora el universo Splash","Splash Planet reúne los espacios creados por la comunidad. Entra a Comunidades para descubrir grupos, conocer su descripción y participar.");
+  card.append(moduleButton("Explorar comunidades",async()=>{
+    host.replaceChildren();
+    await loadModuleCommunity(host);
+  }));
+  const explainer=moduleCard("Tu espacio digital","Cada comunidad es un pequeño mundo con publicaciones y miembros. No es un mapa de ubicaciones reales ni comparte la ubicación de las personas.");
+  host.append(card,explainer);
+}
+function loadModuleLiveRooms(host) {
+  const card=moduleCard("Salas en vivo · beta","Crea una sala temporal con un código y conversa en tiempo real con quienes lo tengan. Esta primera versión usa presencia y mensajes en vivo; todavía no transmite audio ni vídeo.");
+  const codeInput=moduleInput("Código de sala (por ejemplo: SPLASH24)");
+  codeInput.maxLength=24;
+  const nameInput=moduleInput("Nombre de la sala");
+  nameInput.maxLength=60;
+  const feed=moduleNode("div","splash-live-room-feed");
+  const status=moduleNode("p","muted","Aún no estás dentro de una sala.");
+  const messages=moduleNode("div","splash-live-room-messages");
+  const messageInput=moduleInput("Escribe un mensaje para la sala");
+  const send=moduleButton("Enviar mensaje",()=>{
+    const value=messageInput.value.trim();
+    if(!value||!splashLiveRoomChannel)return;
+    splashLiveRoomChannel.send({type:"broadcast",event:"room-message",payload:{text:value.slice(0,500),name:currentProfile?.display_name||currentProfile?.username||"Participante"}});
+    messageInput.value="";
+  });
+  const leave=moduleButton("Salir de la sala",()=>{
+    if(splashLiveRoomChannel){void supabase.removeChannel(splashLiveRoomChannel);splashLiveRoomChannel=null;}
+    splashLiveRoomCode=null;status.textContent="Has salido de la sala.";messages.replaceChildren();
+  },"button button-danger");
+  const enter=moduleButton("Crear / entrar a sala",async()=>{
+    const code=codeInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,"").slice(0,24);
+    if(code.length<4){moduleStatus(host,"Escribe un código de al menos 4 caracteres.",true);return;}
+    if(splashLiveRoomChannel)await supabase.removeChannel(splashLiveRoomChannel);
+    splashLiveRoomCode=code;
+    const channel=supabase.channel("splash-live-room:"+code,{config:{presence:{key:currentUser.id},broadcast:{self:false}}});
+    splashLiveRoomChannel=channel;
+    channel.on("presence",{event:"sync"},()=>{
+      const state=channel.presenceState();
+      const count=Object.keys(state).length;
+      status.textContent="Sala "+code+" · "+count+" participante(s) conectados.";
+    });
+    channel.on("broadcast",{event:"room-message"},({payload})=>{
+      const line=moduleNode("p","splash-live-room-message",(payload?.name||"Participante")+": "+(payload?.text||""));
+      messages.append(line);messages.scrollTop=messages.scrollHeight;
+    });
+    channel.subscribe(async state=>{
+      if(state==="SUBSCRIBED"){
+        await channel.track({name:currentProfile?.display_name||currentProfile?.username||"Participante",joined_at:new Date().toISOString()});
+        status.textContent="Conectado a la sala "+code+". Comparte el código para invitar a otras personas.";
+      }else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"){
+        status.textContent="No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.";
+      }
+    });
+  });
+  card.append(nameInput,codeInput,enter,status,feed,messages,messageInput,send,leave);
+  host.append(card);
+  host.append(moduleNode("p","muted","Consejo: usa un código que compartas solo con personas de confianza. Las salas son temporales y no deben incluir datos personales."));
+}
+
 function loadModuleLab(host) {
   const card = moduleCard("Generador de fondos", "Crea una combinación de colores para usarla como fondo o inspiración de diseño.");
   const first = moduleInput("#6d5dfc","text"); first.value="#6d5dfc";
@@ -3889,6 +4017,10 @@ async function renderAureonModule(button) {
       case "watch": loadModuleWatch(host); break;
       case "music": loadModuleMusic(host); break;
       case "collections": loadModuleCollections(host); break;
+      case "chatcustom": loadModuleChatThemes(host); break;
+      case "smartfeed": loadModuleSmartFeed(host); break;
+      case "live": loadModuleLiveRooms(host); break;
+      case "planet": loadModulePlanet(host); break;
       case "creator": await loadModuleCreator(host); break;
       case "lab": loadModuleLab(host); break;
       case "ai": {
