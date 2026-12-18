@@ -1,0 +1,27 @@
+name: Build Splash Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["app.js","index.html","styles.css","capacitor.config.ts","scripts/**","package.json",".github/workflows/android-build.yml"]
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run build:web
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: node scripts/prepare-android.mjs
+      - run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: splash-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
