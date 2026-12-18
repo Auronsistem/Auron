@@ -17,6 +17,8 @@ import androidx.core.app.NotificationCompat;
 public class SplashCallService extends Service {
     static final String ACTION_START = "com.auronsistem.aureon.CALL_START";
     static final String ACTION_UPDATE = "com.auronsistem.aureon.CALL_UPDATE";
+    static final String ACTION_INCOMING = "com.auronsistem.aureon.CALL_INCOMING";
+    private static final int INCOMING_ID = 7315;
     private static final String CHANNEL = "splash-active-call";
     private static final int ID = 7314;
     private static volatile boolean active = false;
@@ -45,7 +47,33 @@ public class SplashCallService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) return START_NOT_STICKY;
 
-        if (ACTION_START.equals(intent.getAction())) {
+        if (ACTION_INCOMING.equals(intent.getAction())) {
+            title = intent.getStringExtra("title");
+            subtitle = intent.getStringExtra("subtitle");
+            boolean video = intent.getBooleanExtra("video", false);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) {
+                Intent answerIntent = new Intent(this, MainActivity.class);
+                answerIntent.setAction("SPLASH_CALL_ANSWER");
+                answerIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent answer = PendingIntent.getActivity(this, 11, answerIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                Intent declineIntent = new Intent(this, MainActivity.class);
+                declineIntent.setAction("SPLASH_CALL_DECLINE");
+                declineIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent decline = PendingIntent.getActivity(this, 12, declineIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                Person caller = new Person.Builder().setName(title == null ? "Contacto de Splash" : title).build();
+                Notification incoming = new Notification.Builder(this, CHANNEL)
+                    .setSmallIcon(getApplicationInfo().icon)
+                    .setContentTitle(title == null ? "Llamada entrante" : title)
+                    .setContentText(subtitle == null ? (video ? "Videollamada entrante" : "Llamada entrante") : subtitle)
+                    .setCategory(Notification.CATEGORY_CALL)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setFullScreenIntent(answer, true)
+                    .setStyle(Notification.CallStyle.forIncomingCall(caller, decline, answer))
+                    .build();
+                manager.notify(INCOMING_ID, incoming);
+            }
+        } else if (ACTION_START.equals(intent.getAction())) {
             title = intent.getStringExtra("title");
             subtitle = intent.getStringExtra("subtitle");
             active = true;
@@ -120,6 +148,8 @@ public class SplashCallService extends Service {
 
     @Override
     public void onDestroy() {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.cancel(INCOMING_ID);
         active = false;
         stopForeground(true);
         super.onDestroy();
