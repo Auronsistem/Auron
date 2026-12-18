@@ -12,8 +12,8 @@ public class MainActivity extends BridgeActivity {
  private void dispatchCallAction(Intent intent) {
   if (intent == null || intent.getAction() == null || !intent.getAction().startsWith("SPLASH_CALL_")) return;
   String action=intent.getAction().replace("SPLASH_CALL_","").toLowerCase();
-  if (getBridge()!=null) getBridge().triggerWindowJSEvent("splashcallaction", "{\\"action\\":\\"" + action + "\\"}");
+  if (getBridge()!=null) getBridge().triggerWindowJSEvent("splashcallaction", "{\"action\":\"" + action + "\"}");
   intent.setAction(null);
  }
- @Override public void onPictureInPictureModeChanged(boolean pip, Configuration config) { super.onPictureInPictureModeChanged(pip,config); if(getBridge()!=null)getBridge().triggerWindowJSEvent("splashpipmode","{\\"active\\":" + pip + "}"); }
+ @Override public void onPictureInPictureModeChanged(boolean pip, Configuration config) { super.onPictureInPictureModeChanged(pip,config); if(getBridge()!=null)getBridge().triggerWindowJSEvent("splashpipmode","{\"active\":" + pip + "}"); }
 }
