@@ -6641,7 +6641,7 @@ async function openConversation(conversation, profile = null) {
   $("#chat-kind").textContent = "CONVERSACIÓN PRIVADA";
   $("#group-audio-call").hidden = true; $("#group-video-call").hidden = true;
   $("#start-audio-call").hidden = false; $("#start-video-call").hidden = false;
-  $("#open-user-info").hidden = false;
+  $("#open-user-info").hidden = true;
   $("#chat-peer-avatar").hidden = false;
   $("#chat-friend-badge").hidden = false;
   $("#chat-title").textContent = displayName(profile); showMessage($("#message-status"), "");
@@ -7973,13 +7973,13 @@ async function openGroup(group) {
   $("#group-video-call").hidden = false;
   $("#start-audio-call").hidden = true;
   $("#start-video-call").hidden = true;
-  const callActions = document.querySelector("#chat-active .call-actions");
+  const chatHeader = document.querySelector("#chat-active .chat-header");
   let groupActions = $("#group-management-actions");
   if (!groupActions && callActions) {
     groupActions = document.createElement("div");
     groupActions.id = "group-management-actions";
     groupActions.className = "group-management-actions";
-    callActions.append(groupActions);
+    chatHeader?.after(groupActions);
   }
   if (groupActions) {
     groupActions.replaceChildren();
