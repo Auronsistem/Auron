@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="./icons/aureon.svg?v=4">
   <title>Splash</title>
   <meta name="description" content="Splash: conecta, comparte y descubre.">
-  <link rel="stylesheet" href="styles.css?v=85">
+  <link rel="stylesheet" href="styles.css?v=86">
   <link rel="icon" href="./icons/banano-estudio.svg?v=2">
 </head>
 <body>
@@ -900,9 +900,11 @@
         <button id="accept-call" class="call-control call-accept" type="button"><span>✓</span><small>Aceptar</small></button>
         <button id="reject-call" class="call-control call-reject" type="button" aria-label="Colgar llamada entrante"><span>✕</span><small>Colgar</small></button>
       </div>
+      <p id="call-screen-share-status" class="call-screen-share-status" role="status" aria-live="polite"></p>
       <div id="active-call-actions" class="call-actions call-active-actions" hidden>
         <button id="toggle-call-mic" class="call-control" type="button"><span>🎙</span><small>Silenciar</small></button>
         <button id="toggle-call-camera" class="call-control" type="button"><span>▣</span><small>Cámara</small></button>
+        <button id="toggle-call-screen-share" class="call-control call-control-share" type="button" aria-label="Compartir pantalla" aria-pressed="false"><span>▣</span><small>Compartir pantalla</small></button>
         <button id="switch-call-camera" class="call-control" type="button"><span>↻</span><small>Girar</small></button>
         <button id="end-call" class="call-control call-end" type="button"><span>☎</span><small>Colgar</small></button>
       </div>
@@ -1033,6 +1035,6 @@
       });
     }
   </script>
-  <script type="module" src="app.js?v=158"></script>
+  <script type="module" src="app.js?v=159"></script>
 </body>
 </html>
