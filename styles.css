@@ -4697,3 +4697,10 @@ input:focus,textarea:focus,select:focus { border-color:#6aa8dc !important; box-s
 .splash-live-room-message{padding:7px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 #chat-active[data-splash-chat-theme]{background:var(--chat-theme-panel)!important;color:var(--chat-theme-text)!important;border-color:var(--chat-theme-border)!important}
 #chat-active[data-splash-chat-theme] *{border-color:var(--chat-theme-border)}
+
+/* Compartir pantalla durante llamadas SPLASH */
+.call-control-share { min-width:112px; }
+.call-control-share.is-sharing { background:#fff1d6; color:#815000; border-color:#e7b85d; }
+.call-screen-share-status { min-height:18px; margin:0; color:#f7d58a; text-align:center; font-size:12px; }
+.call-screen-share-status:empty { display:none; }
+@media(max-width:600px) { .call-control-share { min-width:88px; } }
