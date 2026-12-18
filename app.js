@@ -8926,6 +8926,7 @@ async function startSplashNativeCallControls(call, subtitle) {
   const plugin = splashNativeCallPlugin();
   if (!plugin || !call) return;
   try {
+    await plugin.requestNotifications();
     await plugin.start({
       title: call.video ? "Videollamada de Splash" : "Llamada de Splash",
       subtitle: subtitle || "Llamada en curso",
