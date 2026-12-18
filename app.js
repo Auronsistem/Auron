@@ -2637,6 +2637,39 @@ playerDialog?.addEventListener(
 
 // NAVEGACIÓN DE SECCIONES
 // Configuración se mantiene oculta hasta abrirla desde el menú.
+const SPLASH_VIEW_STATE_KEY = "splash:view-state:v1";
+let splashViewState = (() => {
+  try { return JSON.parse(localStorage.getItem(SPLASH_VIEW_STATE_KEY) || "{}"); }
+  catch { return {}; }
+})();
+let splashRestoringChat = false;
+function saveSplashViewState(patch = {}) {
+  splashViewState = { ...splashViewState, ...patch, updatedAt: Date.now() };
+  try { localStorage.setItem(SPLASH_VIEW_STATE_KEY, JSON.stringify(splashViewState)); } catch {}
+}
+function captureSplashScrollState() {
+  const scroll = {};
+  ["#message-list", ".conversation-panel", "#aureon-module-page", "#main-content"].forEach(selector => {
+    const element = document.querySelector(selector);
+    if (element) scroll[selector] = element.scrollTop;
+  });
+  saveSplashViewState({ windowScrollY: window.scrollY, scroll });
+}
+window.addEventListener("pagehide", captureSplashScrollState);
+window.addEventListener("beforeunload", captureSplashScrollState);
+window.addEventListener("scroll", () => {
+  if (window.__splashScrollSaveFrame) cancelAnimationFrame(window.__splashScrollSaveFrame);
+  window.__splashScrollSaveFrame = requestAnimationFrame(() => saveSplashViewState({ windowScrollY: window.scrollY }));
+}, { passive: true });
+document.addEventListener("scroll", event => {
+  const target = event.target;
+  if (target?.matches?.("#message-list, .conversation-panel, #aureon-module-page, #main-content")) {
+    const scroll = { ...(splashViewState.scroll || {}), ["#" + (target.id || "")]: target.scrollTop };
+    if (target.classList?.contains("conversation-panel")) scroll[".conversation-panel"] = target.scrollTop;
+    saveSplashViewState({ scroll });
+  }
+}, true);
+
 function showSection(sectionName) {
   if (sectionName !== "aureon-module-page" && typeof closeSplashCommunityRealtime === "function") closeSplashCommunityRealtime();
   if (String(sectionName).startsWith("admin-") && !isSplashAdmin()) { showSection("inicio"); return; }
@@ -2679,6 +2712,7 @@ function showSection(sectionName) {
   }
 
   if (target) target.hidden = false;
+  saveSplashViewState({ section: sectionName, moduleKey: sectionName === "aureon-module-page" ? splashViewState.moduleKey : null });
   if (sectionName === "admin-users" || sectionName === "admin-create" || sectionName === "admin-reports") {
     const usersPanel=$("#admin-users-panel"),createPanel=$("#admin-create-panel"),reportsPanel=$("#admin-reports-panel");
     if(usersPanel)usersPanel.hidden=sectionName!=="admin-users";
@@ -4008,6 +4042,7 @@ async function renderAureonModule(button) {
   if (button?.dataset.module !== "communities") closeSplashCommunityRealtime();
   const page=$("#aureon-module-page");
   const key=button?.dataset.module||"";
+  saveSplashViewState({ section: "aureon-module-page", moduleKey: key });
   const title=button?.dataset.moduleTitle||"SPLASH";
   if(!page)return;
   if(document.body.classList.contains("settings-open"))setSettingsVisibility(false);
@@ -4071,6 +4106,10 @@ async function renderAureonModule(button) {
   page.scrollIntoView({behavior:"smooth",block:"start"});
 }
 document.querySelectorAll(".module-nav-link").forEach(button=>button.addEventListener("click",()=>renderAureonModule(button)));
+if (splashSavedSection === "aureon-module-page" && splashViewState.moduleKey) {
+  const savedModuleButton = document.querySelector('.module-nav-link[data-module="' + CSS.escape(splashViewState.moduleKey) + '"]');
+  if (savedModuleButton) void renderAureonModule(savedModuleButton);
+}
 $("#module-back-home")?.addEventListener("click",()=>showSection("inicio"));
 
 
@@ -6044,6 +6083,7 @@ function clearMessaging() {
   if (messageList) messageList.replaceChildren();
 }
 function returnToChatsList() {
+  saveSplashViewState({ section: "mensajes", conversationId: null, groupConversationId: null, chatListOpen: true });
   setMessagingChatView(false);
   activeConversation = null;
   activeGroup = null;
@@ -6255,6 +6295,19 @@ async function loadConversations() {
     conversationList.append(button);
   }
   await loadGroupConversations(true);
+  const savedId = splashViewState.conversationId;
+  if (!splashRestoringChat && splashViewState.section === "mensajes" && savedId) {
+    const savedConversation = conversationCache.find(item => item.id === savedId);
+    if (savedConversation) {
+      splashRestoringChat = true;
+      try {
+        const profile = profiles.get(otherParticipant(savedConversation)) || null;
+        await openConversation(savedConversation, profile);
+      } finally { splashRestoringChat = false; }
+    } else {
+      saveSplashViewState({ conversationId: null, chatListOpen: true });
+    }
+  }
 }
 async function searchPeople(query) {
   if (!currentUser || !peopleResults) return;
@@ -6581,7 +6634,9 @@ async function refreshPrivateChatIdentity(peerId, profile = activePeerProfile) {
 async function openConversation(conversation, profile = null) {
   if (!currentUser || !conversation) return;
   $("#group-management-actions")?.replaceChildren();
-  activeGroup = null; activeConversation = conversation; activePeerProfile = profile; setMessagingChatView(true); $("#chat-empty").hidden = true; $("#chat-active").hidden = false;
+  activeGroup = null; activeConversation = conversation; activePeerProfile = profile;
+  if (!splashRestoringChat) saveSplashViewState({ section: "mensajes", conversationId: conversation.id, groupConversationId: null });
+  setMessagingChatView(true); $("#chat-empty").hidden = true; $("#chat-active").hidden = false;
   $("#chat-kind").textContent = "CONVERSACIÓN PRIVADA";
   $("#group-audio-call").hidden = true; $("#group-video-call").hidden = true;
   $("#start-audio-call").hidden = false; $("#start-video-call").hidden = false;
@@ -10598,3 +10653,16 @@ socialPostForm?.addEventListener("submit", async event => {
   }
 });
 $("#social-post-refresh")?.addEventListener("click", () => void loadSocialPosts());
+
+
+// Restaurar posición visual después de recargar Splash.
+window.addEventListener("load", () => {
+  const savedScroll = splashViewState.scroll || {};
+  Object.entries(savedScroll).forEach(([selector, top]) => {
+    const element = document.querySelector(selector);
+    if (element && Number.isFinite(Number(top))) element.scrollTop = Number(top);
+  });
+  if (Number.isFinite(Number(splashViewState.windowScrollY))) {
+    window.scrollTo({ top: Number(splashViewState.windowScrollY), behavior: "instant" });
+  }
+}, { once: true });
