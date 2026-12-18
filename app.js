@@ -8095,6 +8095,8 @@ let callReconnectTimer = null;
 let activeCall = null;
 let callPeer = null;
 let callLocalStream = null;
+let callScreenShareStream = null;
+let callScreenShareTrack = null;
 let callCameraFacing = "user";
 let callCameraSwitching = false;
 let callCameraSequenceStep = 0;
@@ -8516,9 +8518,9 @@ async function processCallSignal(signal) {
     callSubtitle.textContent = "La llamada fue rechazada o el usuario está ocupado.";
     stopCallAlert();
     window.setTimeout(cleanupCall, 1800);
-  } else if (signal.signal_type === "offer" && activeCall.incoming) {
+  } else if (signal.signal_type === "offer" && activeCall) {
     try {
-      await prepareCallPeer();
+      if (!callPeer) await prepareCallPeer();
       await callPeer.setRemoteDescription(new RTCSessionDescription(signal.payload.description));
       for (const candidate of queuedIceCandidates) await callPeer.addIceCandidate(candidate);
       queuedIceCandidates = [];
@@ -8532,7 +8534,7 @@ async function processCallSignal(signal) {
       console.error(error);
       callSubtitle.textContent = "No se pudo conectar la llamada. Revisa los permisos y la red.";
     }
-  } else if (signal.signal_type === "answer" && callPeer && !activeCall.incoming) {
+  } else if (signal.signal_type === "answer" && callPeer) {
     await callPeer.setRemoteDescription(new RTCSessionDescription(signal.payload.description));
     for (const candidate of queuedIceCandidates) await callPeer.addIceCandidate(candidate);
     queuedIceCandidates = [];
@@ -8576,7 +8578,125 @@ function subscribeToCallSignals() {
     });
   callChannelUserId = requestedUserId;
 }
+async function renegotiateSplashCallPeer(pc, peerId = null) {
+  if (!pc || pc.signalingState === "closed") return;
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  if (activeGroupCall && peerId) {
+    await sendGroupCallSignal("offer", { description: pc.localDescription }, peerId);
+  } else if (activeCall) {
+    await sendCallSignal("offer", { description: pc.localDescription });
+  }
+}
+
+function updateSplashScreenShareButton(sharing = Boolean(callScreenShareTrack)) {
+  const button = $("#toggle-call-screen-share");
+  const status = $("#call-screen-share-status");
+  if (button) {
+    button.classList.toggle("is-sharing", sharing);
+    button.setAttribute("aria-pressed", String(sharing));
+    button.querySelector("small").textContent = sharing ? "Quitar" : "Compartir pantalla";
+    button.querySelector("span").textContent = sharing ? "■" : "▣";
+  }
+  if (status) status.textContent = sharing ? "Estás compartiendo tu pantalla." : "";
+}
+
+async function startSplashScreenShare() {
+  if (!activeCall && !activeGroupCall) {
+    showMessage($("#call-screen-share-status"), "Primero inicia o acepta una llamada.", true);
+    return;
+  }
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    showMessage($("#call-screen-share-status"), "Tu navegador no admite compartir pantalla. Prueba con Chrome o Edge actualizado en una computadora.", true);
+    return;
+  }
+  const peers = activeGroupCall
+    ? [...groupCallPeers.entries()]
+    : (callPeer ? [["private", callPeer]] : []);
+  if (!peers.length) {
+    showMessage($("#call-screen-share-status"), "Espera a que la llamada esté conectada y vuelve a intentarlo.", true);
+    return;
+  }
+  const button = $("#toggle-call-screen-share");
+  if (button) button.disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 24, max: 30 } },
+      audio: false
+    });
+    const track = stream.getVideoTracks()[0];
+    if (!track) throw new Error("No se pudo obtener la pantalla seleccionada.");
+    callScreenShareStream = stream;
+    callScreenShareTrack = track;
+    track.addEventListener("ended", () => {
+      if (callScreenShareTrack === track) void stopSplashScreenShare();
+    }, { once: true });
+
+    for (const [peerId, pc] of peers) {
+      const videoSender = pc.getSenders().find(sender =>
+        sender.track?.kind === "video" ||
+        (!sender.track && pc.getTransceivers().some(transceiver => transceiver.sender === sender && transceiver.receiver.track?.kind === "video"))
+      );
+      if (videoSender) {
+        await videoSender.replaceTrack(track);
+      } else {
+        pc.addTrack(track, stream);
+        await renegotiateSplashCallPeer(pc, peerId === "private" ? null : peerId);
+      }
+    }
+    if (localCallVideo && !activeGroupCall) {
+      localCallVideo.srcObject = stream;
+      localCallVideo.hidden = false;
+      localCallVideo.play().catch(() => {});
+    }
+    updateSplashScreenShareButton(true);
+  } catch (error) {
+    if (callScreenShareStream) callScreenShareStream.getTracks().forEach(item => item.stop());
+    callScreenShareStream = null;
+    callScreenShareTrack = null;
+    updateSplashScreenShareButton(false);
+    if (error?.name !== "NotAllowedError") {
+      showMessage($("#call-screen-share-status"), error?.message || "No se pudo compartir la pantalla.", true);
+    }
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function stopSplashScreenShare() {
+  const track = callScreenShareTrack;
+  const stream = callScreenShareStream;
+  if (!track) return;
+  callScreenShareTrack = null;
+  callScreenShareStream = null;
+  const cameraTrack = callLocalStream?.getVideoTracks().find(item => item.readyState === "live");
+  const peers = activeGroupCall
+    ? [...groupCallPeers.entries()]
+    : (callPeer ? [["private", callPeer]] : []);
+  for (const [, pc] of peers) {
+    const sender = pc.getSenders().find(item => item.track === track);
+    if (sender) {
+      try { await sender.replaceTrack(cameraTrack || null); }
+      catch (error) { console.warn("SPLASH: no se pudo restaurar el video de cámara:", error); }
+    }
+  }
+  if (stream) stream.getTracks().forEach(item => item.stop());
+  if (localCallVideo && !activeGroupCall) {
+    localCallVideo.srcObject = callLocalStream;
+    localCallVideo.hidden = !cameraTrack;
+    if (callLocalStream) localCallVideo.play().catch(() => {});
+  }
+  updateSplashScreenShareButton(false);
+}
+
+$("#toggle-call-screen-share")?.addEventListener("click", () => {
+  if (callScreenShareTrack) void stopSplashScreenShare();
+  else void startSplashScreenShare();
+});
+
 function cleanupCall() {
+  if (callScreenShareStream) callScreenShareStream.getTracks().forEach(track => track.stop());
+  callScreenShareStream = null; callScreenShareTrack = null; updateSplashScreenShareButton(false);
   stopCallAlert();
   if (callPeer) callPeer.close();
   callPeer = null;
@@ -8837,7 +8957,10 @@ async function createGroupPeer(userId, makeOffer) {
     { urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }
   ]});
   groupCallPeers.set(userId, pc);
-  callLocalStream.getTracks().forEach(track => pc.addTrack(track, callLocalStream));
+  callLocalStream.getTracks().forEach(track => {
+    if (track.kind !== "video" || !callScreenShareTrack) pc.addTrack(track, callLocalStream);
+  });
+  if (callScreenShareTrack && callScreenShareStream) pc.addTrack(callScreenShareTrack, callScreenShareStream);
   pc.onicecandidate = event => {
     if (event.candidate) sendGroupCallSignal("ice", { candidate: event.candidate.toJSON() }, userId);
   };
@@ -9082,6 +9205,8 @@ async function acceptGroupCall() {
 }
 async function cleanupGroupCall(notify = false) {
   const call = activeGroupCall;
+  if (callScreenShareStream) callScreenShareStream.getTracks().forEach(track => track.stop());
+  callScreenShareStream = null; callScreenShareTrack = null; updateSplashScreenShareButton(false);
   if (groupCallSyncTimer) window.clearInterval(groupCallSyncTimer);
   groupCallSyncTimer = null;
   if (notify && call) for (const id of call.memberIds || []) if (id !== currentUser.id) await sendGroupCallSignal("hangup", {}, id, call);
