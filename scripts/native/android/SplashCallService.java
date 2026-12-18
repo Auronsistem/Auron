@@ -18,6 +18,7 @@ public class SplashCallService extends Service {
     static final String ACTION_START = "com.auronsistem.aureon.CALL_START";
     static final String ACTION_UPDATE = "com.auronsistem.aureon.CALL_UPDATE";
     static final String ACTION_INCOMING = "com.auronsistem.aureon.CALL_INCOMING";
+    static final String ACTION_CLEAR_INCOMING = "com.auronsistem.aureon.CALL_CLEAR_INCOMING";
     private static final int INCOMING_ID = 7315;
     private static final String CHANNEL = "splash-active-call";
     private static final int ID = 7314;
@@ -47,7 +48,10 @@ public class SplashCallService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) return START_NOT_STICKY;
 
-        if (ACTION_INCOMING.equals(intent.getAction())) {
+        if (ACTION_CLEAR_INCOMING.equals(intent.getAction())) {
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.cancel(INCOMING_ID);
+        } else if (ACTION_INCOMING.equals(intent.getAction())) {
             title = intent.getStringExtra("title");
             subtitle = intent.getStringExtra("subtitle");
             boolean video = intent.getBooleanExtra("video", false);
