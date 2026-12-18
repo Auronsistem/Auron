@@ -20,7 +20,7 @@ public class SplashCallService extends Service {
   if(ACTION_START.equals(i.getAction())){
    title=i.getStringExtra("title"); subtitle=i.getStringExtra("subtitle"); active=true;
    int type=ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE; if(i.getBooleanExtra("video",true))type|=ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
-   if(Build.VERSION.SDK_INT>=29)startForeground(ID,notification(),type); else startForeground(ID,notification());
+   if(Build.VERSION.SDK_INT>=30)startForeground(ID,notification(),type); else startForeground(ID,notification());
   } else if(ACTION_UPDATE.equals(i.getAction())){
    title=i.getStringExtra("title"); subtitle=i.getStringExtra("subtitle"); muted=i.getBooleanExtra("muted",muted); camera=i.getBooleanExtra("camera",camera);
    NotificationManager m=getSystemService(NotificationManager.class); if(active&&m!=null)m.notify(ID,notification());
