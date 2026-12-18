@@ -7975,7 +7975,7 @@ async function openGroup(group) {
   $("#start-video-call").hidden = true;
   const chatHeader = document.querySelector("#chat-active .chat-header");
   let groupActions = $("#group-management-actions");
-  if (!groupActions && callActions) {
+  if (!groupActions && chatHeader) {
     groupActions = document.createElement("div");
     groupActions.id = "group-management-actions";
     groupActions.className = "group-management-actions";
