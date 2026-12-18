@@ -8496,6 +8496,7 @@ async function processCallSignal(signal) {
     callTitle.textContent = callerName;
     callState.textContent = activeCall.video ? "VIDEOLLAMADA ENTRANTE" : "LLAMADA ENTRANTE";
     callSubtitle.textContent = callerName + " te está llamando";
+    void startSplashNativeCallControls(activeCall, callSubtitle.textContent);
     callDisplay(true, false);
     startCallAlert();
     processPendingNotificationCallAction();
@@ -8720,6 +8721,7 @@ function cleanupCall() {
   if (callDialog?.open) callDialog.close();
   $(".call-screen")?.classList.remove("is-video", "is-connecting");
   activeCall = null;
+  void stopSplashNativeCallControls();
 }
 async function beginCall(video) {
   callCameraSequenceStep = 0; callCameraFacing = "user";
@@ -8737,6 +8739,7 @@ async function beginCall(video) {
   callTitle.textContent = peerName;
   callState.textContent = video ? "VIDEOLLAMANDO" : "LLAMANDO";
   callSubtitle.textContent = "Llamando a " + peerName + "…";
+  void startSplashNativeCallControls(activeCall, callSubtitle.textContent);
   callDisplay(false, true);
   startCallAlert();
   const sent = await sendCallSignal("invite", { video });
@@ -8781,6 +8784,7 @@ $("#toggle-call-mic")?.addEventListener("click", () => {
   const tracks = callLocalStream?.getAudioTracks() || [];
   tracks.forEach(track => track.enabled = !track.enabled);
   $("#toggle-call-mic").textContent = tracks.some(track => track.enabled) ? "Silenciar" : "Activar micrófono";
+  void updateSplashNativeCallControls();
 });
 $("#toggle-call-camera")?.addEventListener("click", () => {
   const tracks = callLocalStream?.getVideoTracks() || [];
@@ -8791,6 +8795,7 @@ $("#toggle-call-camera")?.addEventListener("click", () => {
   const localAvatar=$("#local-call-avatar");
   if(localAvatar){renderAvatar(localAvatar,currentProfile,"local-call-avatar");localAvatar.hidden=cameraOn;}
   if(localCallVideo) localCallVideo.hidden=!cameraOn;
+  void updateSplashNativeCallControls();
 });
 async function switchCallCameraTo(nextFacing) {
   const videoMode = Boolean(activeCall?.video || activeGroupCall?.video);
@@ -8912,6 +8917,53 @@ let groupCallReconnectTimer = null;
 let groupCallSubscriptionQueue = Promise.resolve();
 let activeGroupCall = null;
 const groupCallPeers = new Map();
+
+// Controles nativos de Android: notificación persistente y acciones en pantalla bloqueada.
+function splashNativeCallPlugin() {
+  return window.Capacitor?.Plugins?.SplashCallControls || null;
+}
+async function startSplashNativeCallControls(call, subtitle) {
+  const plugin = splashNativeCallPlugin();
+  if (!plugin || !call) return;
+  try {
+    await plugin.start({
+      title: call.video ? "Videollamada de Splash" : "Llamada de Splash",
+      subtitle: subtitle || "Llamada en curso",
+      video: Boolean(call.video)
+    });
+  } catch (error) {
+    console.warn("SPLASH: no se pudieron activar los controles nativos.", error);
+  }
+}
+async function updateSplashNativeCallControls() {
+  const plugin = splashNativeCallPlugin();
+  if (!plugin || (!activeCall && !activeGroupCall)) return;
+  const audioTracks = callLocalStream?.getAudioTracks() || [];
+  const videoTracks = callLocalStream?.getVideoTracks() || [];
+  try {
+    await plugin.update({
+      title: activeGroupCall ? "Llamada grupal de Splash" : (activeCall?.video ? "Videollamada de Splash" : "Llamada de Splash"),
+      subtitle: callSubtitle?.textContent || "Llamada en curso",
+      muted: audioTracks.length > 0 && audioTracks.every(track => !track.enabled),
+      camera: videoTracks.length > 0 && videoTracks.some(track => track.enabled && track.readyState === "live")
+    });
+  } catch (error) {
+    console.warn("SPLASH: no se pudo actualizar la notificación de llamada.", error);
+  }
+}
+async function stopSplashNativeCallControls() {
+  try { await splashNativeCallPlugin()?.stop(); } catch (error) { console.warn("SPLASH: no se pudo cerrar la notificación de llamada.", error); }
+}
+window.addEventListener("splashcallaction", async (event) => {
+  let detail = event.detail || {};
+  if (typeof detail === "string") { try { detail = JSON.parse(detail); } catch { detail = {}; } }
+  const action = detail.action;
+  if (action === "mute") $("#toggle-call-mic")?.click();
+  else if (action === "camera") $("#toggle-call-camera")?.click();
+  else if (action === "hangup") $("#end-call")?.click();
+  else if (action === "open") window.focus();
+});
+
 const groupCallIceQueue = new Map();
 let groupCallSyncTimer = null;
 async function syncGroupCallPeers() {
@@ -9017,6 +9069,7 @@ async function processGroupCallSignal(signal) {
     callTitle.textContent = "Grupo: " + (groupCache.find(g => g.id === signal.group_id)?.name || "SPLASH");
     callState.textContent = activeGroupCall.video ? "VIDEOLLAMADA GRUPAL ENTRANTE" : "LLAMADA GRUPAL ENTRANTE";
     callSubtitle.textContent = displayName(profile.get(signal.sender_id)) + " te invita a una llamada grupal";
+    void startSplashNativeCallControls(activeGroupCall, callSubtitle.textContent);
     remoteCallVideo.hidden = true; localCallVideo.hidden = true; $("#group-call-grid").hidden = true;
     callDisplay(true, false);
     startCallAlert();
@@ -9164,6 +9217,7 @@ async function beginGroupCall(video) {
   const others = (rows || []).map(x => x.user_id).filter(id => id !== currentUser.id).slice(0, 5);
   if (!others.length) { showMessage($("#message-status"), "Añade integrantes al grupo antes de llamar.", true); return; }
   activeGroupCall = { id: crypto.randomUUID(), groupId: activeGroup.id, hostId: currentUser.id, video, incoming:false, memberIds:[currentUser.id, ...others] };
+  void startSplashNativeCallControls(activeGroupCall, "Iniciando llamada grupal…");
   try {
     callLocalStream = await navigator.mediaDevices.getUserMedia({ audio:true, video:video ? { facingMode:{ideal:"user"}, width:{ideal:640}, height:{ideal:480} } : false });
     remoteCallVideo.hidden = true; localCallVideo.hidden = true;
@@ -9229,6 +9283,7 @@ async function cleanupGroupCall(notify = false) {
   resetCallWindow();
   if (callDialog?.open) callDialog.close();
   $(".call-screen")?.classList.remove("is-video");
+  void stopSplashNativeCallControls();
 }
 $("#group-audio-call")?.addEventListener("click", () => beginGroupCall(false));
 $("#group-video-call")?.addEventListener("click", () => beginGroupCall(true));
