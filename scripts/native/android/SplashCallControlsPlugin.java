@@ -21,6 +21,10 @@ public class SplashCallControlsPlugin extends Plugin {
   if (getPermissionState("notifications") == PermissionState.GRANTED) call.resolve();
   else call.reject("Activa las notificaciones para mostrar la llamada en la pantalla de bloqueo.");
  }
+ @PluginMethod public void clearIncoming(PluginCall call) {
+  Intent i=new Intent(getContext(),SplashCallService.class); i.setAction(SplashCallService.ACTION_CLEAR_INCOMING);
+  try { getContext().startService(i); call.resolve(); } catch(Exception e) { call.reject("No se pudo cerrar el aviso de llamada.",e); }
+ }
  @PluginMethod public void incoming(PluginCall call) {
   Intent i=new Intent(getContext(),SplashCallService.class); i.setAction(SplashCallService.ACTION_INCOMING);
   i.putExtra("title",call.getString("title","Contacto de Splash"));
