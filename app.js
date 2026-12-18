@@ -8620,9 +8620,18 @@ async function startSplashScreenShare() {
   const button = $("#toggle-call-screen-share");
   if (button) button.disabled = true;
   try {
+    // Abre el selector nativo del navegador para elegir cualquier pestaña,
+    // ventana (incluidos otros navegadores) o pantalla disponible.
     const stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: 24, max: 30 } },
-      audio: false
+      video: {
+        frameRate: { ideal: 24, max: 30 },
+        displaySurface: "browser"
+      },
+      audio: false,
+      preferCurrentTab: false,
+      selfBrowserSurface: "exclude",
+      surfaceSwitching: "include",
+      monitorTypeSurfaces: "include"
     });
     const track = stream.getVideoTracks()[0];
     if (!track) throw new Error("No se pudo obtener la pantalla seleccionada.");
