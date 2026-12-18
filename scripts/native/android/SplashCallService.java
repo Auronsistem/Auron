@@ -98,9 +98,7 @@ public class SplashCallService extends Service {
                 .setStyle(Notification.CallStyle.forOngoingCall(caller, action("HANGUP", 4)))
                 .addAction(0, muted ? "Activar micrófono" : "Silenciar", action("MUTE", 2));
 
-            if (camera || !camera) {
-                builder.addAction(0, camera ? "Apagar cámara" : "Activar cámara", action("CAMERA", 3));
-            }
+            builder.addAction(0, camera ? "Apagar cámara" : "Activar cámara", action("CAMERA", 3));
             return builder.build();
         }
 
