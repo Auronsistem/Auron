@@ -2755,8 +2755,9 @@ document.querySelectorAll(".side-link[href^='#'], .mobile-nav a[href^='#'], .bra
   });
 });
 
-// La aplicación abre en Inicio y no apila todas las secciones en una sola página.
-showSection("inicio");
+// Recupera la última sección visitada en vez de forzar Inicio después de cada recarga.
+const splashSavedSection = splashViewState.section || "inicio";
+showSection(splashSavedSection);
 
 // BUSCADOR DEL MENÚ LATERAL Y ACCESO A LOS MÓDULOS NUEVOS
 const sidebarSearch = $("#sidebar-search");
