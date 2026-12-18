@@ -8471,6 +8471,7 @@ async function prepareCallPeer() {
   attachVoiceWaveform(callLocalStream, $("#call-voice-waves"));
   attachVoiceWaveform(callLocalStream, $("#call-video-voice-waves"));
   if (activeCall.video) callSubtitle.textContent = "Cámara activa";
+  void startSplashNativeCallControls(activeCall, "Llamada en curso");
   callLocalStream.getTracks().forEach(track => callPeer.addTrack(track, callLocalStream));
 }
 async function processCallSignal(signal) {
@@ -8496,7 +8497,6 @@ async function processCallSignal(signal) {
     callTitle.textContent = callerName;
     callState.textContent = activeCall.video ? "VIDEOLLAMADA ENTRANTE" : "LLAMADA ENTRANTE";
     callSubtitle.textContent = callerName + " te está llamando";
-    void startSplashNativeCallControls(activeCall, callSubtitle.textContent);
     callDisplay(true, false);
     startCallAlert();
     processPendingNotificationCallAction();
@@ -8739,7 +8739,6 @@ async function beginCall(video) {
   callTitle.textContent = peerName;
   callState.textContent = video ? "VIDEOLLAMANDO" : "LLAMANDO";
   callSubtitle.textContent = "Llamando a " + peerName + "…";
-  void startSplashNativeCallControls(activeCall, callSubtitle.textContent);
   callDisplay(false, true);
   startCallAlert();
   const sent = await sendCallSignal("invite", { video });
@@ -9070,8 +9069,7 @@ async function processGroupCallSignal(signal) {
     callTitle.textContent = "Grupo: " + (groupCache.find(g => g.id === signal.group_id)?.name || "SPLASH");
     callState.textContent = activeGroupCall.video ? "VIDEOLLAMADA GRUPAL ENTRANTE" : "LLAMADA GRUPAL ENTRANTE";
     callSubtitle.textContent = displayName(profile.get(signal.sender_id)) + " te invita a una llamada grupal";
-    void startSplashNativeCallControls(activeGroupCall, callSubtitle.textContent);
-    remoteCallVideo.hidden = true; localCallVideo.hidden = true; $("#group-call-grid").hidden = true;
+      remoteCallVideo.hidden = true; localCallVideo.hidden = true; $("#group-call-grid").hidden = true;
     callDisplay(true, false);
     startCallAlert();
     processPendingNotificationCallAction();
@@ -9218,9 +9216,9 @@ async function beginGroupCall(video) {
   const others = (rows || []).map(x => x.user_id).filter(id => id !== currentUser.id).slice(0, 5);
   if (!others.length) { showMessage($("#message-status"), "Añade integrantes al grupo antes de llamar.", true); return; }
   activeGroupCall = { id: crypto.randomUUID(), groupId: activeGroup.id, hostId: currentUser.id, video, incoming:false, memberIds:[currentUser.id, ...others] };
-  void startSplashNativeCallControls(activeGroupCall, "Iniciando llamada grupal…");
   try {
     callLocalStream = await navigator.mediaDevices.getUserMedia({ audio:true, video:video ? { facingMode:{ideal:"user"}, width:{ideal:640}, height:{ideal:480} } : false });
+    void startSplashNativeCallControls(activeGroupCall, "Llamada grupal en curso");
     remoteCallVideo.hidden = true; localCallVideo.hidden = true;
     const grid = $("#group-call-grid"); grid.hidden = false; grid.replaceChildren();
     makeGroupTile(currentUser.id, "Tú", callLocalStream, true, currentProfile);
@@ -9246,6 +9244,7 @@ async function acceptGroupCall() {
   stopCallAlert();
   try {
     callLocalStream = await navigator.mediaDevices.getUserMedia({ audio:true, video:activeGroupCall.video ? { facingMode:{ideal:"user"}, width:{ideal:640}, height:{ideal:480} } : false });
+    void startSplashNativeCallControls(activeGroupCall, "Llamada grupal en curso");
     remoteCallVideo.hidden = true; localCallVideo.hidden = true;
     const grid = $("#group-call-grid"); grid.hidden = false; grid.replaceChildren();
     makeGroupTile(currentUser.id, "Tú", callLocalStream, true, currentProfile);
