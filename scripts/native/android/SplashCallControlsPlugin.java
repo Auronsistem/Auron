@@ -21,6 +21,13 @@ public class SplashCallControlsPlugin extends Plugin {
   if (getPermissionState("notifications") == PermissionState.GRANTED) call.resolve();
   else call.reject("Activa las notificaciones para mostrar la llamada en la pantalla de bloqueo.");
  }
+ @PluginMethod public void incoming(PluginCall call) {
+  Intent i=new Intent(getContext(),SplashCallService.class); i.setAction(SplashCallService.ACTION_INCOMING);
+  i.putExtra("title",call.getString("title","Contacto de Splash"));
+  i.putExtra("subtitle",call.getString("subtitle","Llamada entrante"));
+  i.putExtra("video",call.getBoolean("video",false));
+  try { getContext().startService(i); call.resolve(); } catch(Exception e) { call.reject("No se pudo mostrar la llamada entrante del sistema.",e); }
+ }
  @PluginMethod public void start(PluginCall call) {
   Intent i=new Intent(getContext(),SplashCallService.class); i.setAction(SplashCallService.ACTION_START);
   i.putExtra("title",call.getString("title","Videollamada de Splash")); i.putExtra("subtitle",call.getString("subtitle","Llamada en curso")); i.putExtra("video",call.getBoolean("video",true));
