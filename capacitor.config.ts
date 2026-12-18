@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.auronsistem.aureon",
-  appName: "AUREON",
+  appName: "Splash",
   webDir: "www",
   server: {
     androidScheme: "https"
