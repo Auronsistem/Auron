@@ -1,12 +1,26 @@
 package com.auronsistem.aureon;
+import android.Manifest;
 import android.content.Intent;
+import android.os.Build;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import androidx.core.content.ContextCompat;
 @CapacitorPlugin(name="SplashCallControls")
 public class SplashCallControlsPlugin extends Plugin {
+ @Permission(alias="notifications", strings={Manifest.permission.POST_NOTIFICATIONS})
+ @PluginMethod public void requestNotifications(PluginCall call) {
+  if (Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED) { call.resolve(); return; }
+  requestPermissionForAlias("notifications", call, "notificationPermissionCallback");
+ }
+ @PermissionCallback private void notificationPermissionCallback(PluginCall call) {
+  if (getPermissionState("notifications") == PermissionState.GRANTED) call.resolve();
+  else call.reject("Activa las notificaciones para mostrar la llamada en la pantalla de bloqueo.");
+ }
  @PluginMethod public void start(PluginCall call) {
   Intent i=new Intent(getContext(),SplashCallService.class); i.setAction(SplashCallService.ACTION_START);
   i.putExtra("title",call.getString("title","Videollamada de Splash")); i.putExtra("subtitle",call.getString("subtitle","Llamada en curso")); i.putExtra("video",call.getBoolean("video",true));
