@@ -526,7 +526,7 @@ function updateAuthForm() {
         pendingEmail = email;
         showRecoveryCodeForm();
         startCodeResendCooldown($("#resend-recovery-code"));
-        showMessage($("#auth-message"), "Si el correo está registrado, recibirás un código de recuperación. Revisa Recibidos y Spam.");
+        showMessage($("#auth-message"), "Si el correo está registrado, enviaremos el código a " + email + ". Revisa ese buzón (también Spam o Correo no deseado).");
       } catch (error) {
         showMessage($("#auth-message"), "No se pudo solicitar el cambio: " + (error.message || "Inténtalo de nuevo."), true);
       } finally {
@@ -929,7 +929,7 @@ authForm?.addEventListener("submit", async (event) => {
       startCodeResendCooldown($("#resend-signup-code"));
       showMessage(
         $("#auth-message"),
-        "Te enviamos un código de 6 dígitos. Revisa Recibidos y Spam."
+        "Enviamos un código de 6 dígitos a " + email + ". Revisa ese buzón institucional o personal, además de Spam o Correo no deseado."
       );
     } else if (authDialog?.open) {
       authDialog.close();
