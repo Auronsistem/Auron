@@ -9029,8 +9029,8 @@ window.addEventListener("splashcallaction", async (event) => {
   let detail = event.detail || {};
   if (typeof detail === "string") { try { detail = JSON.parse(detail); } catch { detail = {}; } }
   const action = detail.action;
-  if (action === "answer") $("#accept-call")?.click();
-  else if (action === "decline") $("#reject-call")?.click();
+  if (action === "answer") { void splashNativeCallPlugin()?.clearIncoming(); $("#accept-call")?.click(); }
+  else if (action === "decline") { void splashNativeCallPlugin()?.clearIncoming(); $("#reject-call")?.click(); }
   else if (action === "mute") $("#toggle-call-mic")?.click();
   else if (action === "camera") $("#toggle-call-camera")?.click();
   else if (action === "hangup") $("#end-call")?.click();
