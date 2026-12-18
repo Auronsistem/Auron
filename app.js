@@ -8554,6 +8554,7 @@ async function processCallSignal(signal) {
     callState.textContent = activeCall.video ? "VIDEOLLAMADA ENTRANTE" : "LLAMADA ENTRANTE";
     callSubtitle.textContent = callerName + " te está llamando";
     callDisplay(true, false);
+    void showSplashIncomingSystemCall(activeCall, callerName);
     startCallAlert();
     processPendingNotificationCallAction();
     return;
@@ -8977,6 +8978,20 @@ const groupCallPeers = new Map();
 function splashNativeCallPlugin() {
   return window.Capacitor?.Plugins?.SplashCallControls || null;
 }
+async function showSplashIncomingSystemCall(call, callerName) {
+  try {
+    const plugin = splashNativeCallPlugin();
+    if (!plugin || !call) return;
+    await plugin.requestNotifications();
+    await plugin.incoming({
+      title: callerName || "Contacto de Splash",
+      subtitle: call.video ? "Videollamada entrante" : "Llamada entrante",
+      video: Boolean(call.video)
+    });
+  } catch (error) {
+    console.warn("SPLASH: no se pudo mostrar la llamada entrante del sistema.", error);
+  }
+}
 async function startSplashNativeCallControls(call, subtitle) {
   const plugin = splashNativeCallPlugin();
   if (!plugin || !call) return;
@@ -9014,7 +9029,9 @@ window.addEventListener("splashcallaction", async (event) => {
   let detail = event.detail || {};
   if (typeof detail === "string") { try { detail = JSON.parse(detail); } catch { detail = {}; } }
   const action = detail.action;
-  if (action === "mute") $("#toggle-call-mic")?.click();
+  if (action === "answer") $("#accept-call")?.click();
+  else if (action === "decline") $("#reject-call")?.click();
+  else if (action === "mute") $("#toggle-call-mic")?.click();
   else if (action === "camera") $("#toggle-call-camera")?.click();
   else if (action === "hangup") $("#end-call")?.click();
   else if (action === "open") window.focus();
@@ -9127,6 +9144,7 @@ async function processGroupCallSignal(signal) {
     callSubtitle.textContent = displayName(profile.get(signal.sender_id)) + " te invita a una llamada grupal";
       remoteCallVideo.hidden = true; localCallVideo.hidden = true; $("#group-call-grid").hidden = true;
     callDisplay(true, false);
+    void showSplashIncomingSystemCall(activeGroupCall, callTitle.textContent);
     startCallAlert();
     processPendingNotificationCallAction();
     return;
