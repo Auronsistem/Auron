@@ -14,7 +14,16 @@ public class MainActivity extends BridgeActivity {
  private void dispatchCallAction(Intent intent) {
   if (intent == null || intent.getAction() == null || !intent.getAction().startsWith("SPLASH_CALL_")) return;
   String action=intent.getAction().replace("SPLASH_CALL_","").toLowerCase();
-  if (getBridge()!=null) getBridge().triggerWindowJSEvent("splashcallaction", "{\"action\":\"" + action + "\"}");
+  if (getBridge()!=null) {
+   org.json.JSONObject payload = new org.json.JSONObject();
+   try {
+    payload.put("action", action);
+    payload.put("callId", intent.getStringExtra("callId"));
+    payload.put("senderId", intent.getStringExtra("senderId"));
+    payload.put("video", intent.getBooleanExtra("video", false));
+   } catch (org.json.JSONException ignored) {}
+   getBridge().triggerWindowJSEvent("splashcallaction", payload.toString());
+  }
   intent.setAction(null);
  }
  @Override public void onPictureInPictureModeChanged(boolean pip, Configuration config) { super.onPictureInPictureModeChanged(pip,config); if(getBridge()!=null)getBridge().triggerWindowJSEvent("splashpipmode","{\"active\":" + pip + "}"); }
