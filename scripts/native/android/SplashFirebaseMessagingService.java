@@ -59,8 +59,10 @@ public class SplashFirebaseMessagingService extends FirebaseMessagingService {
         PendingIntent decline = PendingIntent.getActivity(this, 33, declineIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        Notification.Builder builder = new Notification.Builder(this, CHANNEL)
-            .setSmallIcon(getApplicationInfo().icon)
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, CHANNEL)
+            : new Notification.Builder(this);
+        builder.setSmallIcon(getApplicationInfo().icon)
             .setContentTitle(caller)
             .setContentText(subtitle)
             .setCategory(Notification.CATEGORY_CALL)
