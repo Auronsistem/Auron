@@ -6070,9 +6070,7 @@ function claimIncomingMessageNotice(id) {
 
 function setMessagingChatView(isOpen) {
   const layout = $(".messaging-layout");
-  const listPanel = $(".conversation-panel");
   layout?.classList.toggle("chat-open", Boolean(isOpen));
-  if (listPanel) listPanel.hidden = Boolean(isOpen);
 }
 
 function clearMessaging() {

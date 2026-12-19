@@ -4795,3 +4795,46 @@ body:has(#mensajes:not([hidden])) { overflow: hidden; }
   #mensajes:not([hidden]) .conversation-panel { min-height: 0; }
   #mensajes:not([hidden]) .chat-header { flex: 0 0 auto; }
 }
+
+
+/* Vistas de mensajería: escritorio en dos paneles y móvil con navegación por flecha. */
+@media (min-width: 651px) {
+  #mensajes:not([hidden]) .messaging-layout,
+  #mensajes:not([hidden]) .messaging-layout.chat-open {
+    display: grid !important;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) !important;
+    align-items: stretch;
+  }
+  #mensajes:not([hidden]) .messaging-layout .conversation-panel,
+  #mensajes:not([hidden]) .messaging-layout.chat-open .conversation-panel {
+    display: flex !important;
+    grid-column: 1;
+    width: auto;
+    min-height: 0;
+  }
+  #mensajes:not([hidden]) .messaging-layout .chat-panel,
+  #mensajes:not([hidden]) .messaging-layout.chat-open .chat-panel {
+    display: flex !important;
+    grid-column: 2;
+    width: auto;
+    min-height: 0;
+  }
+  #mensajes:not([hidden]) .chat-back-button { display: none !important; }
+}
+@media (max-width: 650px) {
+  #mensajes:not([hidden]) .messaging-layout:not(.chat-open) .conversation-panel {
+    display: flex !important;
+    width: 100%;
+  }
+  #mensajes:not([hidden]) .messaging-layout:not(.chat-open) .chat-panel {
+    display: none !important;
+  }
+  #mensajes:not([hidden]) .messaging-layout.chat-open .conversation-panel {
+    display: none !important;
+  }
+  #mensajes:not([hidden]) .messaging-layout.chat-open .chat-panel {
+    display: flex !important;
+    width: 100%;
+  }
+  #mensajes:not([hidden]) .chat-back-button { display: inline-flex !important; }
+}
