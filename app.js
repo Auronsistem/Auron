@@ -1615,6 +1615,16 @@ async function updateSession(session) {
   const accountChanged = currentUser?.id !== nextUser?.id;
   // La sesión del apoderado es independiente de la cuenta SPLASH abierta.
   // Cambiar de cuenta principal no debe cerrar ni borrar la sesión verificada del apoderado.
+  if (currentUser && accountChanged && window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === "android") {
+    try {
+      const oldUserId = currentUser.id;
+      const tokenResult = await splashNativeCallPlugin()?.getFcmToken?.();
+      const oldToken = String(tokenResult?.token || "").trim();
+      if (oldToken) await supabase.from("device_push_tokens").delete().eq("user_id", oldUserId).eq("token", oldToken);
+    } catch (error) {
+      console.warn("SPLASH: no se pudo desvincular el token FCM de la sesión anterior:", error);
+    }
+  }
   currentUser = nextUser;
   // Recalcular el aviso al terminar el inicio de sesión: el diálogo de acceso puede haberlo cubierto.
   refreshSplashNotificationPrompt();
@@ -1631,6 +1641,7 @@ async function updateSession(session) {
     await loadGuardianChildren();
   }
   await loadCurrentProfile();
+  if (currentUser) void registerSplashAndroidPushToken(currentUser);
   if (currentUser) startSplashDashboardPresence(); else void stopSplashDashboardPresence();
   try { await initializeMarketplaceForSession(); } catch (error) { console.warn("Mercado: no se pudo inicializar:", error); }
   applyTheme(readThemePreference());
@@ -8975,6 +8986,22 @@ let activeGroupCall = null;
 const groupCallPeers = new Map();
 
 // Controles nativos de Android: notificación persistente y acciones en pantalla bloqueada.
+async function registerSplashAndroidPushToken(user) {
+  try {
+    if (!user?.id || !window.Capacitor?.isNativePlatform?.() || window.Capacitor?.getPlatform?.() !== "android") return;
+    const plugin = splashNativeCallPlugin();
+    if (!plugin?.getFcmToken) return;
+    const result = await plugin.getFcmToken();
+    const token = String(result?.token || "").trim();
+    if (!token || currentUser?.id !== user.id) return;
+    const { error } = await supabase.from("device_push_tokens").upsert({
+      user_id: user.id, token, platform: "android", updated_at: new Date().toISOString()
+    }, { onConflict: "token" });
+    if (error) throw error;
+  } catch (error) {
+    console.warn("SPLASH: no se pudo registrar el token FCM en Supabase:", error);
+  }
+}
 function splashNativeCallPlugin() {
   return window.Capacitor?.Plugins?.SplashCallControls || null;
 }
