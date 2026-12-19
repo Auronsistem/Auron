@@ -2039,7 +2039,6 @@ uploadForm?.addEventListener("submit", async (event) => {
     );
 
     await loadVideos();
-    await loadCommunityShorts();
   } catch (error) {
     const rawMessage = String(error?.message || error || "");
     const friendlyMessage = /EntityTooLarge|Payload too large|exceeded the maximum allowed size|413/i.test(rawMessage)
