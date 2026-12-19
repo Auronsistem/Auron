@@ -65,6 +65,10 @@ public class SplashCallService extends Service {
                 declineIntent.setAction("SPLASH_CALL_DECLINE");
                 declineIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 PendingIntent decline = PendingIntent.getActivity(this, 12, declineIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                Intent openIntent = new Intent(this, MainActivity.class);
+                openIntent.setAction("SPLASH_CALL_OPEN");
+                openIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent open = PendingIntent.getActivity(this, 13, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 Person caller = new Person.Builder().setName(title == null ? "Contacto de Splash" : title).build();
                 Notification incoming = new Notification.Builder(this, CHANNEL)
                     .setSmallIcon(getApplicationInfo().icon)
@@ -72,7 +76,8 @@ public class SplashCallService extends Service {
                     .setContentText(subtitle == null ? (video ? "Videollamada entrante" : "Llamada entrante") : subtitle)
                     .setCategory(Notification.CATEGORY_CALL)
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
-                    .setFullScreenIntent(answer, true)
+                    .setContentIntent(open)
+                    .setFullScreenIntent(open, true)
                     .setStyle(Notification.CallStyle.forIncomingCall(caller, decline, answer))
                     .build();
                 manager.notify(INCOMING_ID, incoming);
