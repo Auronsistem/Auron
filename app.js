@@ -9056,6 +9056,7 @@ window.addEventListener("splashcallaction", async (event) => {
   let detail = event.detail || {};
   if (typeof detail === "string") { try { detail = JSON.parse(detail); } catch { detail = {}; } }
   const action = detail.action;
+  if (detail.callId) window.splashPendingNativeCall = { callId: detail.callId, senderId: detail.senderId || null, video: Boolean(detail.video) };
   if (action === "answer") { void splashNativeCallPlugin()?.clearIncoming(); $("#accept-call")?.click(); }
   else if (action === "decline") { void splashNativeCallPlugin()?.clearIncoming(); $("#reject-call")?.click(); }
   else if (action === "mute") $("#toggle-call-mic")?.click();
