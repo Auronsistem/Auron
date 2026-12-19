@@ -1,6 +1,9 @@
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 import { resolve } from "node:path";
 const root=process.cwd(), android=resolve(root,"android"), manifestPath=resolve(android,"app/src/main/AndroidManifest.xml");
+const firebaseConfig=resolve(root,"google-services.json");
+const androidFirebaseConfig=resolve(android,"app/google-services.json");
+await copyFile(firebaseConfig,androidFirebaseConfig);
 let manifest=await readFile(manifestPath,"utf8");
 const permissions=["android.permission.FOREGROUND_SERVICE","android.permission.FOREGROUND_SERVICE_CAMERA","android.permission.FOREGROUND_SERVICE_MICROPHONE","android.permission.POST_NOTIFICATIONS","android.permission.USE_FULL_SCREEN_INTENT"];
 for(const name of permissions)if(!manifest.includes(name))manifest=manifest.replace("<application",'<uses-permission android:name="'+name+'" />\n    <application');
