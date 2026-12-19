@@ -1774,7 +1774,7 @@ async function startSplashUploadRecording() {
   try {
     setSplashRecorderStatus("Solicitando permiso para usar la cámara…");
     splashUploadCameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: { ideal: "user" }, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24, max: 30 } },
       audio: true
     });
     preview.srcObject = splashUploadCameraStream;
@@ -1787,8 +1787,8 @@ async function startSplashUploadRecording() {
       .find(type => MediaRecorder.isTypeSupported(type));
     // Mantener las grabaciones ligeras para respetar el límite efectivo de Storage.
     const recorderOptions = {
-      videoBitsPerSecond: 1200000,
-      audioBitsPerSecond: 96000
+      videoBitsPerSecond: 850000,
+      audioBitsPerSecond: 64000
     };
     if (mimeType) recorderOptions.mimeType = mimeType;
     splashUploadRecorder = new MediaRecorder(splashUploadCameraStream, recorderOptions);
@@ -2503,22 +2503,55 @@ function openUploadedVideo(url, title, isShort = false, video = null) {
   const heading = document.createElement("h2");
   heading.textContent = title || "Video";
 
+  const playbackStatus = document.createElement("p");
+  playbackStatus.className = "muted";
+  playbackStatus.setAttribute("role", "status");
+  playbackStatus.setAttribute("aria-live", "polite");
+  playbackStatus.textContent = "Preparando video…";
+  playbackStatus.style.textAlign = "center";
+  playbackStatus.style.minHeight = "1.5em";
+
   const player = document.createElement("video");
   player.src = url;
   player.controls = true;
   player.autoplay = true;
   player.playsInline = true;
   player.preload = "auto";
+  player.setAttribute("playsinline", "");
+  player.setAttribute("webkit-playsinline", "");
 
   Object.assign(player.style, {
     display: "block",
     width: "100%",
     maxHeight: "75vh",
     margin: "12px auto",
-    background: "#000"
+    background: "#000",
+    objectFit: "contain"
   });
 
-  container.append(heading, player);
+  player.addEventListener("waiting", () => {
+    playbackStatus.textContent = "Cargando video…";
+    playbackStatus.hidden = false;
+  });
+  player.addEventListener("stalled", () => {
+    if (player.paused) {
+      playbackStatus.textContent = "La conexión está tardando en cargar el video…";
+      playbackStatus.hidden = false;
+    }
+  });
+  player.addEventListener("playing", () => {
+    playbackStatus.hidden = true;
+  });
+  player.addEventListener("canplay", () => {
+    if (!player.paused) playbackStatus.hidden = true;
+    else playbackStatus.textContent = "Video listo. Pulsa reproducir si no inicia automáticamente.";
+  });
+  player.addEventListener("error", () => {
+    playbackStatus.textContent = "No se pudo reproducir este video. Comprueba tu conexión e inténtalo de nuevo.";
+    playbackStatus.hidden = false;
+  });
+
+  container.append(heading, playbackStatus, player);
   if (video?.id && video?.user_id) {
     let recordedVideoView = false;
     player.addEventListener("playing", () => {
