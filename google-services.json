@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "379103733666",
+    "project_id": "splash-62a9e",
+    "storage_bucket": "splash-62a9e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:379103733666:android:fb626f9425fb15883b74fb",
+        "android_client_info": {
+          "package_name": "com.auronsistem.aureon"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyDRn7-ZE_3eskQR8U4a1C2NnnfRmc--MyM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

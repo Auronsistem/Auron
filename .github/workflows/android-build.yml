@@ -1,6 +1,9 @@
 name: Build Splash Android
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ["app.js","index.html","styles.css","capacitor.config.ts","scripts/**","package.json",".github/workflows/android-build.yml"]
   push:
     branches: [main]
     paths: ["app.js","index.html","styles.css","capacitor.config.ts","scripts/**","package.json",".github/workflows/android-build.yml"]
@@ -14,6 +17,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - run: npm install
       - run: npm run build:web
       - run: npx cap add android

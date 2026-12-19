@@ -1615,6 +1615,16 @@ async function updateSession(session) {
   const accountChanged = currentUser?.id !== nextUser?.id;
   // La sesión del apoderado es independiente de la cuenta SPLASH abierta.
   // Cambiar de cuenta principal no debe cerrar ni borrar la sesión verificada del apoderado.
+  if (currentUser && accountChanged && window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === "android") {
+    try {
+      const oldUserId = currentUser.id;
+      const tokenResult = await splashNativeCallPlugin()?.getFcmToken?.();
+      const oldToken = String(tokenResult?.token || "").trim();
+      if (oldToken) await supabase.from("device_push_tokens").delete().eq("user_id", oldUserId).eq("token", oldToken);
+    } catch (error) {
+      console.warn("SPLASH: no se pudo desvincular el token FCM de la sesión anterior:", error);
+    }
+  }
   currentUser = nextUser;
   // Recalcular el aviso al terminar el inicio de sesión: el diálogo de acceso puede haberlo cubierto.
   refreshSplashNotificationPrompt();
@@ -1631,6 +1641,7 @@ async function updateSession(session) {
     await loadGuardianChildren();
   }
   await loadCurrentProfile();
+  if (currentUser) void registerSplashAndroidPushToken(currentUser);
   if (currentUser) startSplashDashboardPresence(); else void stopSplashDashboardPresence();
   try { await initializeMarketplaceForSession(); } catch (error) { console.warn("Mercado: no se pudo inicializar:", error); }
   applyTheme(readThemePreference());
@@ -6641,7 +6652,7 @@ async function openConversation(conversation, profile = null) {
   $("#chat-kind").textContent = "CONVERSACIÓN PRIVADA";
   $("#group-audio-call").hidden = true; $("#group-video-call").hidden = true;
   $("#start-audio-call").hidden = false; $("#start-video-call").hidden = false;
-  $("#open-user-info").hidden = false;
+  $("#open-user-info").hidden = true;
   $("#chat-peer-avatar").hidden = false;
   $("#chat-friend-badge").hidden = false;
   $("#chat-title").textContent = displayName(profile); showMessage($("#message-status"), "");
@@ -7973,13 +7984,13 @@ async function openGroup(group) {
   $("#group-video-call").hidden = false;
   $("#start-audio-call").hidden = true;
   $("#start-video-call").hidden = true;
-  const callActions = document.querySelector("#chat-active .call-actions");
+  const chatHeader = document.querySelector("#chat-active .chat-header");
   let groupActions = $("#group-management-actions");
-  if (!groupActions && callActions) {
+  if (!groupActions && chatHeader) {
     groupActions = document.createElement("div");
     groupActions.id = "group-management-actions";
     groupActions.className = "group-management-actions";
-    callActions.append(groupActions);
+    chatHeader?.after(groupActions);
   }
   if (groupActions) {
     groupActions.replaceChildren();
@@ -8554,6 +8565,7 @@ async function processCallSignal(signal) {
     callState.textContent = activeCall.video ? "VIDEOLLAMADA ENTRANTE" : "LLAMADA ENTRANTE";
     callSubtitle.textContent = callerName + " te está llamando";
     callDisplay(true, false);
+    void showSplashIncomingSystemCall(activeCall, callerName);
     startCallAlert();
     processPendingNotificationCallAction();
     return;
@@ -8974,8 +8986,38 @@ let activeGroupCall = null;
 const groupCallPeers = new Map();
 
 // Controles nativos de Android: notificación persistente y acciones en pantalla bloqueada.
+async function registerSplashAndroidPushToken(user) {
+  try {
+    if (!user?.id || !window.Capacitor?.isNativePlatform?.() || window.Capacitor?.getPlatform?.() !== "android") return;
+    const plugin = splashNativeCallPlugin();
+    if (!plugin?.getFcmToken) return;
+    const result = await plugin.getFcmToken();
+    const token = String(result?.token || "").trim();
+    if (!token || currentUser?.id !== user.id) return;
+    const { error } = await supabase.from("device_push_tokens").upsert({
+      user_id: user.id, token, platform: "android", updated_at: new Date().toISOString()
+    }, { onConflict: "token" });
+    if (error) throw error;
+  } catch (error) {
+    console.warn("SPLASH: no se pudo registrar el token FCM en Supabase:", error);
+  }
+}
 function splashNativeCallPlugin() {
   return window.Capacitor?.Plugins?.SplashCallControls || null;
+}
+async function showSplashIncomingSystemCall(call, callerName) {
+  try {
+    const plugin = splashNativeCallPlugin();
+    if (!plugin || !call) return;
+    await plugin.requestNotifications();
+    await plugin.incoming({
+      title: callerName || "Contacto de Splash",
+      subtitle: call.video ? "Videollamada entrante" : "Llamada entrante",
+      video: Boolean(call.video)
+    });
+  } catch (error) {
+    console.warn("SPLASH: no se pudo mostrar la llamada entrante del sistema.", error);
+  }
 }
 async function startSplashNativeCallControls(call, subtitle) {
   const plugin = splashNativeCallPlugin();
@@ -9014,7 +9056,10 @@ window.addEventListener("splashcallaction", async (event) => {
   let detail = event.detail || {};
   if (typeof detail === "string") { try { detail = JSON.parse(detail); } catch { detail = {}; } }
   const action = detail.action;
-  if (action === "mute") $("#toggle-call-mic")?.click();
+  if (detail.callId) window.splashPendingNativeCall = { callId: detail.callId, senderId: detail.senderId || null, video: Boolean(detail.video) };
+  if (action === "answer") { void splashNativeCallPlugin()?.clearIncoming(); $("#accept-call")?.click(); }
+  else if (action === "decline") { void splashNativeCallPlugin()?.clearIncoming(); $("#reject-call")?.click(); }
+  else if (action === "mute") $("#toggle-call-mic")?.click();
   else if (action === "camera") $("#toggle-call-camera")?.click();
   else if (action === "hangup") $("#end-call")?.click();
   else if (action === "open") window.focus();
@@ -9127,6 +9172,7 @@ async function processGroupCallSignal(signal) {
     callSubtitle.textContent = displayName(profile.get(signal.sender_id)) + " te invita a una llamada grupal";
       remoteCallVideo.hidden = true; localCallVideo.hidden = true; $("#group-call-grid").hidden = true;
     callDisplay(true, false);
+    void showSplashIncomingSystemCall(activeGroupCall, callTitle.textContent);
     startCallAlert();
     processPendingNotificationCallAction();
     return;

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build:web": "npm run check:js && node scripts/copy-web.mjs",
-    "cap:sync": "npm run build:web && cap sync",
+    "cap:sync": "npm run build:web && cap sync && node scripts/prepare-android.mjs",
     "cap:open:android": "npm run cap:sync && cap open android",
     "cap:open:ios": "npm run cap:sync && cap open ios",
     "check:js": "node --check app.js"
