@@ -6387,7 +6387,8 @@ async function searchPeople(query) {
   if (clean.length < 2) { peopleResults.hidden = true; return; }
   const safeQuery = clean.replace(/[%,()]/g, "").replace(/[_]/g, "");
   const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, channel_name, channel_avatar_url")
-    .neq("id", currentUser.id).ilike("username", "%" + safeQuery + "%")
+    .neq("id", currentUser.id)
+    .or("username.ilike.%" + safeQuery + "%,display_name.ilike.%" + safeQuery + "%")
     .order("username").limit(12);
   peopleResults.hidden = false;
   if (error) { showEmpty(peopleResults, "No se pudo buscar usuarios."); return; }
