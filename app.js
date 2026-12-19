@@ -6080,6 +6080,9 @@ function clearMessaging() {
   activeConversation = null;
   activeGroup = null;
   conversationCache = [];
+  chatContactStatusCache = new Map();
+  activeChatContactStatus = { iAdded:false, theyAdded:false };
+  activeDirectChatBlockStatus = { blockedByMe:false, blockedMe:false };
   if (messageRefreshTimer) window.clearInterval(messageRefreshTimer);
   messageRefreshTimer = null;
   if (conversationList) showEmpty(conversationList, "Inicia sesión para ver tus conversaciones.");
@@ -6419,6 +6422,10 @@ async function startConversation(profile) {
   }
   peopleResults.hidden = true;
   if (peopleSearch) peopleSearch.value = "";
+  if (status?.iAdded) {
+    const existing = conversationCache.find(item => otherParticipant(item) === profile.id);
+    if (existing) { await openConversation(existing, profile); return; }
+  }
   openAddChatDialog(profile, null);
 }
 
