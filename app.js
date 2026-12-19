@@ -183,6 +183,7 @@ function openSettings() {
     ["grupos", loadGroupAvatarSettings],
     ["solicitudes de amistad", loadFriendRequestsOnly],
     ["solicitudes parentales", showIncomingParentalRequests],
+    ["usuarios bloqueados", loadBlockedUsers],
     ["estados", loadFriendsStatuses]
   ];
   for (const [name, load] of jobs) {
@@ -5874,6 +5875,10 @@ let selectedGroupUsers = new Map();
 let addingMembersToGroupId = null;
 let existingGroupMemberIds = new Set();
 let conversationCache = [];
+let chatContactStatusCache = new Map();
+let activeChatContactStatus = { iAdded:false, theyAdded:false };
+let pendingAddChatProfile = null;
+let pendingAddChatConversation = null;
 let messageRefreshTimer = null;
 let peopleSearchTimer = null;
 const conversationList = $("#conversation-list");
@@ -6075,6 +6080,9 @@ function clearMessaging() {
   activeConversation = null;
   activeGroup = null;
   conversationCache = [];
+  chatContactStatusCache = new Map();
+  activeChatContactStatus = { iAdded:false, theyAdded:false };
+  activeDirectChatBlockStatus = { blockedByMe:false, blockedMe:false };
   if (messageRefreshTimer) window.clearInterval(messageRefreshTimer);
   messageRefreshTimer = null;
   if (conversationList) showEmpty(conversationList, "Inicia sesión para ver tus conversaciones.");
@@ -6095,6 +6103,7 @@ function returnToChatsList() {
   messageRefreshTimer = null;
   presenceRefreshTimer = null;
   if ($("#chat-active")) $("#chat-active").hidden = true;
+  if ($("#chat-request-actions")) $("#chat-request-actions").hidden = true;
   if ($("#chat-empty")) $("#chat-empty").hidden = false;
   $("#group-management-actions")?.replaceChildren();
   showMessage($("#message-status"), "");
@@ -6263,6 +6272,40 @@ async function fetchProfiles(ids) {
   if (error) { console.error("No se pudieron cargar perfiles:", error); return new Map(); }
   return new Map((data || []).map(profile => [profile.id, profile]));
 }
+async function loadBlockedUsers() {
+  const list = $("#blocked-users-list");
+  if (!currentUser || !list) return;
+  list.replaceChildren();
+  const { data: rows, error } = await supabase.from("user_blocks")
+    .select("blocked_id,created_at").eq("blocker_id", currentUser.id).order("created_at", { ascending:false });
+  if (error) { showEmpty(list, "No se pudieron cargar las cuentas bloqueadas."); console.error(error); return; }
+  if (!rows?.length) { showEmpty(list, "No tienes personas bloqueadas."); return; }
+  const profiles = await fetchProfiles(rows.map(row => row.blocked_id));
+  for (const row of rows) {
+    const profile = profiles.get(row.blocked_id) || { id:row.blocked_id };
+    const item = document.createElement("div"); item.className = "blocked-user-item";
+    item.append(createAvatar(profile, "conversation-avatar"));
+    const copy = document.createElement("span"); copy.className = "conversation-copy";
+    const name = document.createElement("strong"); name.textContent = displayName(profile);
+    const identifier = document.createElement("span"); identifier.textContent = profile.username ? "@" + profile.username : "Cuenta de SPLASH";
+    copy.append(name, identifier);
+    const unblock = document.createElement("button"); unblock.type = "button"; unblock.className = "button button-outline button-small"; unblock.textContent = "Desbloquear";
+    unblock.addEventListener("click", async () => {
+      unblock.disabled = true;
+      const { error: unblockError } = await supabase.rpc("set_user_block", { p_peer_id:row.blocked_id, p_block:false });
+      if (unblockError) {
+        unblock.disabled = false;
+        showMessage($("#blocked-users-status"), unblockError.message || "No se pudo desbloquear esta cuenta.", true);
+        return;
+      }
+      showMessage($("#blocked-users-status"), "Cuenta desbloqueada.");
+      await loadBlockedUsers();
+      await loadConversations();
+    });
+    item.append(copy, unblock);
+    list.append(item);
+  }
+}
 async function loadConversations() {
   if (!currentUser || !conversationList) return;
   const { data, error } = await supabase.from("conversations")
@@ -6270,26 +6313,54 @@ async function loadConversations() {
     .or("participant_one.eq." + currentUser.id + ",participant_two.eq." + currentUser.id)
     .order("last_message_at", { ascending: false });
   if (error) { showEmpty(conversationList, "No se pudieron cargar las conversaciones."); console.error(error); return; }
-  const { data: clearStates, error: clearError } = await supabase.from("conversation_clear_states")
-    .select("conversation_id,cleared_at").eq("user_id", currentUser.id);
+
+  const allConversations = data || [];
+  const peerIds = [...new Set(allConversations.map(otherParticipant).filter(Boolean))];
+  const [{ data: statuses, error: statusError }, { data: contacts, error: contactsError }, { data: clearStates, error: clearError }, { data: incomingRows, error: incomingError }] = await Promise.all([
+    peerIds.length ? supabase.rpc("get_chat_contact_statuses", { p_peer_ids: peerIds }) : Promise.resolve({ data:[], error:null }),
+    supabase.from("chat_contacts").select("contact_id,display_name").eq("user_id", currentUser.id),
+    supabase.from("conversation_clear_states").select("conversation_id,cleared_at").eq("user_id", currentUser.id),
+    allConversations.length ? supabase.from("messages").select("conversation_id").in("conversation_id", allConversations.map(item => item.id)).neq("sender_id", currentUser.id).limit(1000) : Promise.resolve({ data:[], error:null })
+  ]);
+  if (statusError) console.warn("No se pudo consultar el estado de los contactos:", statusError);
+  if (contactsError) console.warn("No se pudieron cargar los nombres privados de contactos:", contactsError);
   if (clearError) console.warn("No se pudieron cargar las fechas de chats borrados:", clearError);
+  if (incomingError) console.warn("No se pudieron comprobar los mensajes recibidos:", incomingError);
+
+  chatContactStatusCache = new Map((statuses || []).map(item => [item.peer_id, {
+    iAdded:Boolean(item.i_added), theyAdded:Boolean(item.they_added),
+    blockedByMe:Boolean(item.blocked_by_me), blockedMe:Boolean(item.blocked_me)
+  }]));
+  const aliasByPeer = new Map((contacts || []).map(item => [item.contact_id, item.display_name]));
+  const incomingConversationIds = new Set((incomingRows || []).map(item => item.conversation_id));
   const clearedAtByConversation = new Map((clearStates || []).map(item => [item.conversation_id, item.cleared_at]));
-  conversationCache = (data || []).filter(conversation => {
+
+  conversationCache = allConversations.map(conversation => {
+    const peerId = otherParticipant(conversation);
+    const status = chatContactStatusCache.get(peerId) || { iAdded:false, theyAdded:false, blockedByMe:false, blockedMe:false };
+    return { ...conversation, _peerId:peerId, _chatStatus:status, _displayName:aliasByPeer.get(peerId) || null };
+  }).filter(conversation => {
+    if (conversation._chatStatus.blockedByMe) return false;
+    const isContact = conversation._chatStatus.iAdded;
+    const isIncomingRequest = conversation._chatStatus.theyAdded && incomingConversationIds.has(conversation.id);
+    if (!isContact && !isIncomingRequest) return false;
     const clearedAt = clearedAtByConversation.get(conversation.id);
-    return !clearedAt || new Date(conversation.last_message_at).getTime() > new Date(clearedAt).getTime();
+    return !clearedAt || (conversation.last_message_at && new Date(conversation.last_message_at).getTime() > new Date(clearedAt).getTime());
   });
+
   conversationList.replaceChildren();
-  if (!conversationCache.length) showEmpty(conversationList, "Aún no tienes conversaciones privadas. Puedes crear un chat nuevo.");
+  if (!conversationCache.length) showEmpty(conversationList, "Todavía no tienes chats. Busca a alguien para añadirlo.");
   const profiles = await fetchProfiles(conversationCache.map(otherParticipant));
   for (const conversation of conversationCache) {
     const profile = profiles.get(otherParticipant(conversation));
+    const isRequest = !conversation._chatStatus.iAdded && conversation._chatStatus.theyAdded;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "conversation-item" + (activeConversation?.id === conversation.id ? " active" : "");
+    button.className = "conversation-item" + (activeConversation?.id === conversation.id ? " active" : "") + (isRequest ? " is-chat-request" : "");
     button.append(createAvatar(profile, "conversation-avatar"));
     const copy = document.createElement("span"); copy.className = "conversation-copy";
-    const name = document.createElement("strong"); name.textContent = displayName(profile);
-    const preview = document.createElement("span"); preview.textContent = "Abrir conversación";
+    const name = document.createElement("strong"); name.textContent = conversation._displayName || displayName(profile);
+    const preview = document.createElement("span"); preview.textContent = isRequest ? "Nuevo mensaje · Añadir o bloquear" : "Abrir conversación";
     copy.append(name, preview);
     button.append(copy);
     button.addEventListener("click", () => openConversation(conversation, profile));
@@ -6316,7 +6387,8 @@ async function searchPeople(query) {
   if (clean.length < 2) { peopleResults.hidden = true; return; }
   const safeQuery = clean.replace(/[%,()]/g, "").replace(/[_]/g, "");
   const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, channel_name, channel_avatar_url")
-    .neq("id", currentUser.id).ilike("username", "%" + safeQuery + "%")
+    .neq("id", currentUser.id)
+    .or("username.ilike.%" + safeQuery + "%,display_name.ilike.%" + safeQuery + "%")
     .order("username").limit(12);
   peopleResults.hidden = false;
   if (error) { showEmpty(peopleResults, "No se pudo buscar usuarios."); return; }
@@ -6327,7 +6399,8 @@ async function searchPeople(query) {
     button.type = "button"; button.className = "people-result"; button.dataset.userId = profile.id;
     button.append(createAvatar(profile, "people-result-avatar"));
     const name = document.createElement("strong"); name.textContent = accountName(profile);
-    button.append(name); renderPresenceLine(button, profile.id);
+    const action = document.createElement("span"); action.className = "people-result-action"; action.textContent = "＋ Añadir chat";
+    button.append(name, action); renderPresenceLine(button, profile.id);
     button.addEventListener("click", () => startConversation(profile)); peopleResults.append(button);
   }
   if (peoplePresenceTimer) clearInterval(peoplePresenceTimer);
@@ -6343,21 +6416,109 @@ async function searchPeople(query) {
 }
 async function startConversation(profile) {
   if (!currentUser || !profile || profile.id === currentUser.id) return;
-  const pair = [currentUser.id, profile.id].sort();
-  const existing = conversationCache.find(item => item.participant_one === pair[0] && item.participant_two === pair[1]);
-  if (existing) { peopleResults.hidden = true; if (peopleSearch) peopleSearch.value = ""; await openConversation(existing, profile); return; }
-  const { data, error } = await supabase.from("conversations").insert({ participant_one: pair[0], participant_two: pair[1] })
-    .select("id, participant_one, participant_two, created_at, last_message_at").single();
-  let conversation = data;
-  if (error) {
-    const fallback = await supabase.from("conversations").select("id, participant_one, participant_two, created_at, last_message_at")
-      .eq("participant_one", pair[0]).eq("participant_two", pair[1]).maybeSingle();
-    conversation = fallback.data;
-    if (!conversation) { showMessage($("#message-status"), "No se pudo iniciar la conversación.", true); console.error(error); return; }
+  const status = chatContactStatusCache.get(profile.id);
+  if (status?.blockedByMe) {
+    showMessage($("#message-status"), "Esta persona está bloqueada. Desbloquéala desde Configuración para añadirla.", true);
+    return;
   }
-  peopleResults.hidden = true; if (peopleSearch) peopleSearch.value = "";
-  await loadConversations(); await openConversation(conversation, profile);
+  peopleResults.hidden = true;
+  if (peopleSearch) peopleSearch.value = "";
+  if (status?.iAdded) {
+    const existing = conversationCache.find(item => otherParticipant(item) === profile.id);
+    if (existing) { await openConversation(existing, profile); return; }
+  }
+  openAddChatDialog(profile, null);
 }
+
+function openAddChatDialog(profile, conversation = null) {
+  if (!currentUser || !profile?.id) return;
+  pendingAddChatProfile = profile;
+  pendingAddChatConversation = conversation;
+  const original = $("#add-chat-original-id");
+  const alias = $("#add-chat-display-name");
+  if (original) original.textContent = [profile.display_name, profile.username ? "@" + profile.username : ""].filter(Boolean).join(" · ") || "Usuario de SPLASH";
+  if (alias) alias.value = conversation?._displayName || displayName(profile);
+  if ($("#add-chat-status")) $("#add-chat-status").textContent = "";
+  addChatDialog?.showModal();
+}
+async function ensurePrivateConversation(peerId) {
+  const pair = [currentUser.id, peerId].sort();
+  const { data: existing, error: findError } = await supabase.from("conversations")
+    .select("id,participant_one,participant_two,created_at,last_message_at")
+    .eq("participant_one", pair[0]).eq("participant_two", pair[1]).maybeSingle();
+  if (findError) throw findError;
+  if (existing) return existing;
+  const { data, error } = await supabase.from("conversations")
+    .insert({ participant_one:pair[0], participant_two:pair[1] })
+    .select("id,participant_one,participant_two,created_at,last_message_at").single();
+  if (!error) return data;
+  const retry = await supabase.from("conversations")
+    .select("id,participant_one,participant_two,created_at,last_message_at")
+    .eq("participant_one", pair[0]).eq("participant_two", pair[1]).maybeSingle();
+  if (retry.error || !retry.data) throw error;
+  return retry.data;
+}
+const addChatDialog = $("#add-chat-dialog");
+$("#add-chat-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const profile = pendingAddChatProfile;
+  const alias = String($("#add-chat-display-name")?.value || "").trim();
+  const status = $("#add-chat-status");
+  const submit = $("#add-chat-form")?.querySelector('button[type="submit"]');
+  if (!currentUser || !profile?.id || !alias) {
+    if (status) status.textContent = "Escribe el nombre con el que quieres identificar este chat.";
+    return;
+  }
+  if (submit) submit.disabled = true;
+  if (status) status.textContent = "Añadiendo chat…";
+  try {
+    const { error: contactError } = await supabase.from("chat_contacts").upsert({
+      user_id:currentUser.id, contact_id:profile.id, display_name:alias, updated_at:new Date().toISOString()
+    }, { onConflict:"user_id,contact_id" });
+    if (contactError) throw contactError;
+    const conversation = pendingAddChatConversation || await ensurePrivateConversation(profile.id);
+    addChatDialog?.close();
+    pendingAddChatProfile = null;
+    pendingAddChatConversation = null;
+    await loadConversations();
+    const visibleConversation = conversationCache.find(item => item.id === conversation.id) || conversation;
+    await openConversation(visibleConversation, profile);
+    showMessage($("#message-status"), "Chat añadido a tu lista.");
+  } catch (error) {
+    console.error("No se pudo añadir el chat:", error);
+    if (status) status.textContent = error?.message || "No se pudo añadir el chat.";
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+});
+$("#accept-chat-request")?.addEventListener("click", () => {
+  if (activePeerProfile && activeConversation) openAddChatDialog(activePeerProfile, activeConversation);
+});
+$("#block-chat-request")?.addEventListener("click", async () => {
+  const peerId = activePeerProfile?.id || (activeConversation ? otherParticipant(activeConversation) : null);
+  if (!currentUser || !peerId || !activeConversation) return;
+  const button = $("#block-chat-request");
+  if (button) button.disabled = true;
+  const { error } = await supabase.rpc("set_user_block", { p_peer_id:peerId, p_block:true });
+  if (button) button.disabled = false;
+  if (error) { showMessage($("#message-status"), error.message || "No se pudo bloquear a esta persona.", true); return; }
+  userInfoDialog?.close();
+  activeConversation = null;
+  activePeerProfile = null;
+  activeChatContactStatus = { iAdded:false, theyAdded:false };
+  activeDirectChatBlockStatus = { blockedByMe:true, blockedMe:false };
+  if (messageRefreshTimer) window.clearInterval(messageRefreshTimer);
+  if (presenceRefreshTimer) window.clearInterval(presenceRefreshTimer);
+  messageRefreshTimer = null;
+  presenceRefreshTimer = null;
+  $("#chat-active").hidden = true;
+  $("#chat-empty").hidden = false;
+  $("#message-list")?.replaceChildren();
+  if ($("#chat-request-actions")) $("#chat-request-actions").hidden = true;
+  setMessagingChatView(false);
+  await loadConversations();
+  showMessage($("#message-status"), "Usuario bloqueado. El chat se quitó de tu lista.");
+});
 
 /* AUREON_FRIEND_REQUEST_PROFILE_V1: acciones de amistad desde Info de usuario. */
 const userInfoDialog = $("#user-info-dialog");
@@ -6462,11 +6623,29 @@ blockChatUserButton?.addEventListener("click", async () => {
     if (userInfoFeedback) userInfoFeedback.textContent = error.message || "No se pudo actualizar el bloqueo.";
     return;
   }
+  if (!blockedByMe) {
+    userInfoDialog?.close();
+    activeConversation = null;
+    activePeerProfile = null;
+    activeChatContactStatus = { iAdded:false, theyAdded:false };
+    activeDirectChatBlockStatus = { blockedByMe:true, blockedMe:false };
+    if (messageRefreshTimer) window.clearInterval(messageRefreshTimer);
+    if (presenceRefreshTimer) window.clearInterval(presenceRefreshTimer);
+    messageRefreshTimer = null;
+    presenceRefreshTimer = null;
+    $("#chat-active").hidden = true;
+    $("#chat-empty").hidden = false;
+    $("#message-list")?.replaceChildren();
+    if ($("#chat-request-actions")) $("#chat-request-actions").hidden = true;
+    setMessagingChatView(false);
+    await loadConversations();
+    if (userInfoFeedback) userInfoFeedback.textContent = "Cuenta bloqueada. El chat desapareció de tu lista.";
+    return;
+  }
   await refreshPrivateChatIdentity(peerId, activePeerProfile);
   await refreshUserInfoBadges(peerId);
-  if (userInfoFeedback) userInfoFeedback.textContent = blockedByMe
-    ? "Cuenta desbloqueada. Ya pueden volver a escribirse."
-    : "Cuenta bloqueada. No podrán enviarse mensajes ni iniciar llamadas privadas entre sí.";
+  await loadConversations();
+  if (userInfoFeedback) userInfoFeedback.textContent = "Cuenta desbloqueada. Si la otra persona te tiene añadida, el chat volverá a aparecer cuando te escriba.";
 });
 clearPrivateChatButton?.addEventListener("click", async () => {
   if (!currentUser || !activeConversation) return;
@@ -6596,21 +6775,25 @@ sendFriendRequestButton?.addEventListener("click", async (event) => {
 let activeDirectChatBlockStatus = { blockedByMe:false, blockedMe:false };
 function updatePrivateChatControls() {
   const blocked = activeDirectChatBlockStatus.blockedByMe || activeDirectChatBlockStatus.blockedMe;
+  const needsAdd = !activeChatContactStatus.iAdded;
   const input = $("#message-input");
   const send = messageForm?.querySelector('button[type="submit"]');
   const voice = $("#record-voice-message");
   if (input) {
-    input.disabled = blocked;
+    input.disabled = blocked || needsAdd;
     input.placeholder = activeDirectChatBlockStatus.blockedByMe
       ? "Has bloqueado a esta persona."
-      : activeDirectChatBlockStatus.blockedMe ? "Esta persona te ha bloqueado." : "Escribe un mensaje...";
+      : activeDirectChatBlockStatus.blockedMe ? "Esta persona te ha bloqueado."
+      : needsAdd ? "Añade este chat para poder responder." : "Escribe un mensaje...";
   }
-  if (send) send.disabled = blocked;
-  if (voice) voice.disabled = blocked;
+  if (send) send.disabled = blocked || needsAdd;
+  if (voice) voice.disabled = blocked || needsAdd;
   for (const id of ["start-audio-call","start-video-call"]) {
-    const button = $( "#" + id );
-    if (button) button.disabled = blocked;
+    const button = $("#" + id);
+    if (button) button.disabled = blocked || needsAdd;
   }
+  const requestActions = $("#chat-request-actions");
+  if (requestActions) requestActions.hidden = !(activeChatContactStatus.theyAdded && !activeChatContactStatus.iAdded && !activeDirectChatBlockStatus.blockedByMe && !activeDirectChatBlockStatus.blockedMe);
 }
 async function refreshPrivateChatIdentity(peerId, profile = activePeerProfile) {
   if (!currentUser || !peerId) return;
@@ -6625,10 +6808,11 @@ async function refreshPrivateChatIdentity(peerId, profile = activePeerProfile) {
     badge.textContent = isFriend ? "Amigos" : "Persona";
     badge.className = "friend-status-badge " + (isFriend ? "is-friend" : "is-person");
   }
-  const { data: access, error: blockError } = await supabase.rpc("get_user_block_status", {p_peer_id:peerId});
-  activeDirectChatBlockStatus = blockError ? {blockedByMe:false,blockedMe:false} : {
-    blockedByMe:Boolean(access?.[0]?.blocked_by_me),
-    blockedMe:Boolean(access?.[0]?.blocked_me)
+  const { data: statuses, error: statusError } = await supabase.rpc("get_chat_contact_statuses", { p_peer_ids:[peerId] });
+  const status = statuses?.[0] || {};
+  activeChatContactStatus = { iAdded:Boolean(status.i_added), theyAdded:Boolean(status.they_added) };
+  activeDirectChatBlockStatus = statusError ? {blockedByMe:false,blockedMe:false} : {
+    blockedByMe:Boolean(status.blocked_by_me), blockedMe:Boolean(status.blocked_me)
   };
   updatePrivateChatControls();
 }
@@ -6644,7 +6828,7 @@ async function openConversation(conversation, profile = null) {
   $("#open-user-info").hidden = false;
   $("#chat-peer-avatar").hidden = false;
   $("#chat-friend-badge").hidden = false;
-  $("#chat-title").textContent = displayName(profile); showMessage($("#message-status"), "");
+  $("#chat-title").textContent = conversation._displayName || displayName(profile); showMessage($("#message-status"), "");
   const peerId = otherParticipant(conversation);
   await refreshPrivateChatIdentity(peerId, profile);
   const chatPresence = $("#chat-presence");
@@ -6770,6 +6954,9 @@ async function sendChatBody(body, target = currentChatTarget()) {
       return true;
     }
 
+    if (!activeChatContactStatus.iAdded || activeDirectChatBlockStatus.blockedByMe || activeDirectChatBlockStatus.blockedMe) {
+      throw new Error("Añade este chat y asegúrate de que no esté bloqueado antes de enviar mensajes.");
+    }
     const { data: sentMessage, error } = await supabase.from("messages")
       .insert({ conversation_id: target.id, sender_id: currentUser.id, body })
       .select("id").single();
