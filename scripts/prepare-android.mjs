@@ -27,7 +27,7 @@ if(!rootBuild.includes("com.google.gms:google-services")) {
 let appBuild=await readFile(appGradle,"utf8");
 if(!appBuild.includes("com.google.gms.google-services")) {
   if(appBuild.includes("apply plugin: 'com.android.application'")) appBuild=appBuild.replace("apply plugin: 'com.android.application'","apply plugin: 'com.android.application'\napply plugin: 'com.google.gms.google-services'");
-  else if(appBuild.includes("plugins {")) appBuild=appBuild.replace("plugins {","plugins {\n    id 'com.google.gms.google-services'");
+  else if(appBuild.includes("plugins {")) appBuild=appBuild.replace(/(plugins\s*\{[\s\S]*?\})/, "$1\napply plugin: 'com.google.gms.google-services'");
   else throw new Error("No se encontró el bloque de plugins en android/app/build.gradle");
 }
 if(!appBuild.includes("firebase-messaging")) {
