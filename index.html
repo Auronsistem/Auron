@@ -221,6 +221,8 @@
       <div class="video-grid" id="video-grid">
         <p class="muted">Los videos aparecerán aquí cuando se conecte el catálogo.</p>
       </div>
+      <div class="section-head shorts-community-heading"><div><h3>Shorts de la comunidad</h3><p class="muted">Clips cortos publicados en Splash.</p></div></div>
+      <div class="shorts-grid" id="shorts-grid"><p class="muted">Los Shorts aparecerán aquí.</p></div>
     </section>
 
     <!-- HISTORIAL PERSONAL: ME GUSTA Y GUARDADOS -->
@@ -782,6 +784,13 @@
     <h2>Publicar video</h2>
 
     <form id="upload-form">
+      <label for="upload-type">¿Qué quieres publicar?</label>
+      <select id="upload-type" required>
+        <option value="video" selected>Video</option>
+        <option value="short">Short</option>
+      </select>
+      <p class="muted">Elige dónde aparecerá: los videos irán a Videos y los Shorts a Shorts.</p>
+
       <label for="upload-title">Título</label>
       <input id="upload-title" type="text" maxlength="100" required>
 

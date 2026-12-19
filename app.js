@@ -1940,7 +1940,7 @@ uploadForm?.addEventListener("submit", async (event) => {
 
   const title = $("#upload-title")?.value.trim() || "";
   const description = $("#upload-description")?.value.trim() || "";
-  const type = "video";
+  const type = $("#upload-type")?.value === "short" ? "short" : "video";
   const maturityLevel = Number($("#upload-maturity")?.value || 0);
   const file = $("#upload-file")?.files?.[0];
   const button = uploadForm.querySelector('button[type="submit"]');
@@ -2035,7 +2035,7 @@ uploadForm?.addEventListener("submit", async (event) => {
     if (progressPanel) progressPanel.hidden = true;
     showMessage(
       message,
-      "¡Publicado! Tu video ya está disponible en Splash."
+      type === "short" ? "¡Publicado! Tu Short ya está disponible en Shorts." : "¡Publicado! Tu video ya está disponible en Videos."
     );
 
     await loadVideos();
@@ -2061,6 +2061,7 @@ async function loadVideos() {
   if (!videoGrid || !currentUser) return;
   const generation = ++splashVideoLoadGeneration;
   stopPlayer();
+  void loadCommunityShorts();
   videoGrid.replaceChildren();
   const { data, error } = await supabase
     .from("videos")
@@ -2091,6 +2092,48 @@ async function loadVideos() {
     if (generation !== splashVideoLoadGeneration) return;
     if (card && !videoGrid.querySelector('[data-video-id="' + video.id + '"]')) videoGrid.append(card);
   }
+
+}
+
+// CARGAR SHORTS PUBLICADOS POR LA COMUNIDAD
+let splashShortsLoadGeneration = 0;
+async function loadCommunityShorts() {
+  const shortsGrid = $("#shorts-grid");
+  if (!shortsGrid || !currentUser) return;
+  const generation = ++splashShortsLoadGeneration;
+  shortsGrid.replaceChildren();
+  const { data, error } = await supabase.from("videos")
+    .select("*")
+    .eq("video_type", "short")
+    .order("created_at", { ascending: false });
+  if (generation !== splashShortsLoadGeneration) return;
+  if (error) {
+    showEmpty(shortsGrid, "No se pudieron cargar los Shorts.");
+    console.warn("SPLASH: error al cargar Shorts:", error);
+    return;
+  }
+  const maxMaturity = parentalStatus.supervised ? Number(parentalStatus.maturity_level || 0) : 3;
+  const unique = new Map();
+  for (const video of data || []) {
+    if (Number(video.maturity_level || 0) > maxMaturity) continue;
+    if (!((video.status === "approved" && video.published === true) || video.user_id === currentUser.id)) continue;
+    const key = video.id || video.storage_path;
+    if (key && !unique.has(key)) unique.set(key, video);
+  }
+  shortsQueue = [];
+  if (!unique.size) {
+    showEmpty(shortsGrid, "Todavía no hay Shorts publicados. ¡Puedes compartir el primero!");
+    return;
+  }
+  for (const video of unique.values()) {
+    const url = await getSignedVideoUrl(video.storage_path);
+    if (generation !== splashShortsLoadGeneration) return;
+    if (!url) continue;
+    const entry = { ...video, url, title: video.title || "Short" };
+    const index = shortsQueue.push(entry) - 1;
+    shortsGrid.append(createShortCard(entry, index, video));
+  }
+  if (!shortsGrid.children.length) showEmpty(shortsGrid, "No se pudieron preparar los Shorts para reproducirlos.");
 }
 
 let splashHistoryType = "liked";
