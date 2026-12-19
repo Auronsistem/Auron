@@ -97,8 +97,12 @@ as $splash$
     and peers.peer_id <> (select auth.uid());
 $splash$;
 
+-- These SECURITY DEFINER helpers are needed by authenticated RLS/RPC flows,
+-- but must not be callable by anonymous visitors.
 revoke all on function public.get_chat_contact_statuses(uuid[]) from public, anon;
 grant execute on function public.get_chat_contact_statuses(uuid[]) to authenticated;
+revoke all on function public.is_user_pair_blocked(uuid, uuid) from public, anon;
+grant execute on function public.is_user_pair_blocked(uuid, uuid) to authenticated;
 
 -- Para enviar mensajes privados primero debes haber añadido a esa persona.
 drop policy if exists "Participants can send messages as themselves" on public.messages;
