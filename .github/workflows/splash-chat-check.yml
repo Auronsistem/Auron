@@ -1,0 +1,24 @@
+name: Splash chat feature checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "index.html"
+      - "styles.css"
+      - "supabase/migrations/**"
+      - ".github/workflows/splash-chat-check.yml"
+permissions:
+  contents: read
+jobs:
+  web-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Validate JavaScript and build web assets
+        run: npm run build:web
